@@ -24,10 +24,13 @@ cd credentio
 git checkout ee4078badeea5739b0f0f246dbaea7803382718b
 ```
 
-You can verify whether upstream Credentio has moved beyond the pinned baseline:
+You can verify whether upstream Credentio has moved beyond the pinned baseline or staged open Gerrit CLs:
 ```bash
 make check-drift
+make analyze-drift
 ```
+
+For maintainer workflows covering CI pre-testing of pending Gerrit patchsets, `upstream-drift` issue tracking, and local checkout rollbacks, see [Upstream Credentio Sync and Pre-Testing Playbook](upstream-sync-playbook.md).
 
 ### Step 3: Configure Discovery (or Set `CREDENTIO_DIR`)
 The build scripts automatically search for Credentio in:

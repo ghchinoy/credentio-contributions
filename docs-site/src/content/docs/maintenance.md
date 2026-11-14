@@ -92,4 +92,4 @@ Write the verified commit hash to `.credentio-pin`:
 echo "<new_upstream_sha>" > .credentio-pin
 ```
 
-Commit and push the updated baseline to GitHub.
+Commit and push the updated baseline to GitHub. For repository maintainers managing staged Gerrit CL pre-tests and `upstream-drift` release tracking, see the [Upstream Sync Playbook](https://github.com/ghchinoy/credentio-contributions/blob/main/docs/upstream-sync-playbook.md).
