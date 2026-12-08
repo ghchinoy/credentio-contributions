@@ -17,11 +17,11 @@ git clone https://mediaprovenance.googlesource.com/credentio
 ```
 
 ### Step 2: Check Out the Validated Commit
-Credentio recommends living at `HEAD`, but upstream changes can introduce breaking schema or C++ API updates without notice. This repository tracks an authoritative baseline in `.credentio-pin` (validated against commit **`ee4078b`**):
+Credentio recommends living at `HEAD`, but upstream changes can introduce breaking schema or C++ API updates without notice. This repository tracks an authoritative baseline in `.credentio-pin` (validated against commit **`0397e7f`**):
 
 ```bash
 cd credentio
-git checkout ee4078badeea5739b0f0f246dbaea7803382718b
+git checkout 0397e7fa16e442291f5f1068e2dfce7bf181e794
 ```
 
 You can verify whether upstream Credentio has moved beyond the pinned baseline or staged open Gerrit CLs:
@@ -72,15 +72,11 @@ To insulate Python, Go, Swift, and WebAssembly from C++20 standard library templ
 - `cr_string_free(str)`: Frees malloc'd crJSON strings.
 
 ### Container Sniffing & MIME Resolution:
-To prevent validation failures caused by misnamed files (such as MPEG/ID3 audio streams saved with `.wav` extensions), the C-ABI and all language bindings inspect the leading 32 header bytes before falling back to filename extension:
-- `49 44 33` (`ID3`) $\to$ `audio/mpeg` (dispatched to `Id3Extractor` for C2PA GEOB frames)
-- `66 4C 61 43` (`fLaC`) $\to$ `audio/flac`
-- `52 49 46 46 .... 57 41 56 45` (`RIFF...WAVE`) $\to$ `audio/wav` (dispatched to `RiffExtractor`)
-- `52 49 46 46 .... 57 45 42 50` (`RIFF...WEBP`) $\to$ `image/webp`
-- `FF D8 FF` $\to$ `image/jpeg`
-- `89 50 4E 47` $\to$ `image/png`
-- `25 50 44 46` $\to$ `application/pdf`
-- `.... 66 74 79 70` (`ftyp`) $\to$ `video/mp4`, `audio/mp4`, `image/heic`, `image/avif` (dispatched to `IsobmffExtractor`)
+To prevent validation failures caused by misnamed files (such as MPEG/ID3 audio streams saved with `.wav` extensions) and to support in-memory OOXML byte buffers without filename hints, `native/credentio_c.cc` delegates byte sniffing to upstream `credentio::CreateCoreMediaTypeAssessor()` (see [ADR-0003](adr/0003-core-media-type-assessor.md)):
+- Inspects non-consuming Riegeli reads across all nine upstream format assessors (`Jpeg`, `Png`, `Gif`, `Pdf`, `Riff`, `Id3`, `Zip`, `Tiff`, and `Bmff`).
+- Resolves `.docx`, `.pptx`, and `.xlsx` OOXML archives by scanning ZIP local headers and the Central Directory (`word/`, `ppt/`, `xl/`).
+- Detects raw MPEG Layer III sync headers, ID3v2-prefixed MP3 and FLAC streams, DNG tags inside TIFF files, RIFF (`WAVE`, `WEBP`, `AVI `), and expanded ISOBMFF brands (`mp4`, `mov`, `heic`, `avif`, `m4a`).
+- Falls back to `credentio::MediaType(file_path)` when inspecting files on disk whose leading bytes do not match a core assessor.
 
 ---
 

@@ -427,4 +427,49 @@ describe('parseCrJSON Parser Resilience', () => {
     expect(active?.validationStatuses[0].code).toBe('algorithm.unsupported');
     expect(active?.validationStatuses[0].severity).toBe('error');
   });
+
+  it('parses C2PA 2.5.0 experimental specVersion, claim_generator_info.specVersion, and PQC ML-DSA-65 algorithm', () => {
+    const pqcPayload = JSON.stringify({
+      '@context': ['https://c2pa.org/crjson/crJSON.schema.json'],
+      manifests: [
+        {
+          label: 'urn:c2pa:pqc-2-5-manifest',
+          'claim.v2': {
+            'dc:title': 'Post-Quantum Signed Audio',
+            specVersion: '2.5.0',
+            claim_generator_info: [
+              {
+                name: 'CredentioPQC',
+                version: '0.3.0',
+                specVersion: '2.5.0'
+              }
+            ]
+          },
+          signature: {
+            algorithm: 'ML-DSA-65',
+            certificateInfo: {
+              issuer: { CN: 'Google PQC Test CA' }
+            }
+          },
+          validationResults: {
+            specVersion: '2.5.0',
+            activeManifest: {
+              success: [
+                { code: 'claimSignature.validated' },
+                { code: 'assertion.dataHash.match' }
+              ]
+            }
+          }
+        }
+      ]
+    });
+
+    const report = parseCrJSON(pqcPayload, 'audio/wav');
+    expect(report.hasCredentials).toBe(true);
+    expect(report.specVersion).toBe('2.5.0');
+    expect(report.badge).toBe('signed');
+    expect(report.activeManifest?.title).toBe('Post-Quantum Signed Audio');
+    expect(report.activeManifest?.signature?.algorithm).toBe('ML-DSA-65');
+    expect(report.activeManifest?.signature?.issuer).toBe('Google PQC Test CA');
+  });
 });

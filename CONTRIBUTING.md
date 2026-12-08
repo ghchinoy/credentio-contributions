@@ -17,7 +17,7 @@ All contributors and maintainers are expected to follow our [Code of Conduct](CO
    ```bash
    git clone https://mediaprovenance.googlesource.com/credentio
    cd credentio
-   git checkout ee4078badeea5739b0f0f246dbaea7803382718b
+   git checkout 0397e7fa16e442291f5f1068e2dfce7bf181e794
    ```
 2. Clone this repository:
    ```bash

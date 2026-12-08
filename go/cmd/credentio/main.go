@@ -25,7 +25,7 @@ import (
 	"github.com/ghchinoy/credentio-contributions/go"
 )
 
-const version = "0.2.2"
+const version = "0.3.0"
 
 func printUsage() {
 	fmt.Printf(`Usage: credentio <command> [options]

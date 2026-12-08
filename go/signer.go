@@ -103,7 +103,7 @@ func NewSigner(claimSignerKeyPEM, claimSignerCertPEM string, opts ...SignerOptio
 
 	cfg := signerOptions{
 		generatorName:    "Credentio",
-		generatorVersion: "0.2.2",
+		generatorVersion: "0.3.0",
 	}
 	for _, opt := range opts {
 		opt(&cfg)

@@ -54,14 +54,14 @@ gh run list --workflow=drift-check.yml --limit 3
 ### Local Pre-Test Rollback Procedure
 If you do run a local pre-test with `CREDENTIO_SHA=<unmerged_sha>`, `make test` does not rebuild native binaries automatically; you must run `make build-lib`, `make build-swift`, and `make build-wasm` explicitly before their test targets.
 
-After local pre-testing completes, always restore `../credentio` and the current release binaries (`vX.Y.Z`, shown below for `v0.2.2`) so uncommitted experimental binaries do not leak into local packaging:
+After local pre-testing completes, always restore `../credentio` and the current release binaries (`vX.Y.Z`, shown below for `v0.3.0`) so uncommitted experimental binaries do not leak into local packaging:
 
 ```bash
 PINNED_SHA="$(tr -d '[:space:]' < .credentio-pin)"
 git -C ../credentio checkout "${PINNED_SHA}"
 
 make fetch-lib
-gh release download v0.2.2 -p 'CredentioC.xcframework.zip' -p 'credentio.wasm' -p 'credentio.js' -D "${TMPDIR:-/tmp}" --clobber
+gh release download v0.3.0 -p 'CredentioC.xcframework.zip' -p 'credentio.wasm' -p 'credentio.js' -D "${TMPDIR:-/tmp}" --clobber
 rm -rf swift/CredentioC.xcframework && unzip -q "${TMPDIR:-/tmp}/CredentioC.xcframework.zip" -d swift/
 cp -f "${TMPDIR:-/tmp}/credentio.wasm" "${TMPDIR:-/tmp}/credentio.js" wasm/lib/
 cp -f "${TMPDIR:-/tmp}/credentio.wasm" "${TMPDIR:-/tmp}/credentio.js" wasm/dist/

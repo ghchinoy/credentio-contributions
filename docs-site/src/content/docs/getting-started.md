@@ -13,7 +13,7 @@ Follow this guide to set up Google Credentio, compile the native libraries, and 
 - **C++ Toolchain:** Clang with C++20 support
 - **Build System:** [Bazel 7.0+](https://bazel.build/) (or `bazelisk`)
 - **Language Toolchains:**
-  - Python 3.9+ with `pip`
+  - Python 3.10+ with `pip`
   - Go 1.21+
   - Xcode 16+ (for Swift / Apple platforms)
 
@@ -23,13 +23,13 @@ Follow this guide to set up Google Credentio, compile the native libraries, and 
 
 ## 2. Clone Repositories
 
-Because Credentio is developed at `HEAD`, clone the official upstream repository alongside `credentio-contributions` and check out the validated commit (`ee4078b`):
+Because Credentio is developed at `HEAD`, clone the official upstream repository alongside `credentio-contributions` and check out the validated commit (`0397e7f`):
 
 ```bash
 # 1. Clone Google Credentio:
 git clone https://mediaprovenance.googlesource.com/credentio
 cd credentio
-git checkout ee4078badeea5739b0f0f246dbaea7803382718b
+git checkout 0397e7fa16e442291f5f1068e2dfce7bf181e794
 cd ..
 
 # 2. Clone Credentio Contributions:

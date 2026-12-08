@@ -626,4 +626,114 @@ func TestSignAndValidateFile_RoundTrip(t *testing.T) {
 	}
 }
 
+func TestParseCrJSON_C2PA25AndPQCMLDSA(t *testing.T) {
+	rawPayload := `{
+		"@context": ["https://c2pa.org/crjson/crJSON.schema.json"],
+		"manifests": [
+			{
+				"label": "urn:c2pa:pqc-2-5-manifest",
+				"claim.v2": {
+					"dc:title": "Post-Quantum Signed Audio",
+					"specVersion": "2.5.0",
+					"claim_generator_info": [
+						{
+							"name": "CredentioPQC",
+							"version": "0.3.0",
+							"specVersion": "2.5.0"
+						}
+					]
+				},
+				"signature": {
+					"algorithm": "ML-DSA-65",
+					"certificateInfo": {
+						"issuer": { "CN": "Google PQC Test CA" }
+					}
+				},
+				"validationResults": {
+					"specVersion": "2.5.0",
+					"activeManifest": {
+						"success": [
+							{ "code": "claimSignature.validated" },
+							{ "code": "assertion.dataHash.match" }
+						]
+					}
+				}
+			}
+		]
+	}`
+
+	report, err := ParseCrJSON(rawPayload, "audio/wav", 0, 0)
+	if err != nil {
+		t.Fatalf("ParseCrJSON failed: %v", err)
+	}
+	if !report.HasCredentials || report.Badge() != BadgeSigned {
+		t.Fatalf("expected SIGNED badge, got %q", report.Badge())
+	}
+	if report.SpecVersion != "2.5.0" {
+		t.Errorf("expected SpecVersion '2.5.0', got %q", report.SpecVersion)
+	}
+	if report.ActiveManifest == nil || report.ActiveManifest.Signature == nil {
+		t.Fatalf("expected ActiveManifest and Signature")
+	}
+	if report.ActiveManifest.Signature.Algorithm != "ML-DSA-65" {
+		t.Errorf("expected algorithm 'ML-DSA-65', got %q", report.ActiveManifest.Signature.Algorithm)
+	}
+	if report.ActiveManifest.Signature.Issuer != "Google PQC Test CA" {
+		t.Errorf("expected issuer 'Google PQC Test CA', got %q", report.ActiveManifest.Signature.Issuer)
+	}
+}
+
+func TestSignAndValidateWAVBytes_AutoSniffRoundTrip(t *testing.T) {
+	pki, err := GenerateTestPKI("Credentio WAV Test")
+	if err != nil {
+		t.Fatalf("GenerateTestPKI failed: %v", err)
+	}
+
+	// Minimal valid 1-sample 16-bit mono 44.1 kHz RIFF/WAV
+	minimalWAV := []byte{
+		'R', 'I', 'F', 'F', 0x26, 0x00, 0x00, 0x00, 'W', 'A', 'V', 'E',
+		'f', 'm', 't', ' ', 0x10, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00,
+		0x44, 0xac, 0x00, 0x00, 0x88, 0x58, 0x01, 0x00, 0x02, 0x00, 0x10, 0x00,
+		'd', 'a', 't', 'a', 0x02, 0x00, 0x00, 0x00, 0x00, 0x00,
+	}
+
+	signer, err := NewSigner(
+		pki.ClaimSignerKeyPEM,
+		pki.ClaimSignerCertPEM,
+		WithGeneratorInfo("GoWAVSigner", "0.3.0"),
+	)
+	if err != nil {
+		t.Fatalf("NewSigner failed: %v", err)
+	}
+	defer signer.Close()
+
+	// Empty media type exercises CreateCoreMediaTypeAssessor byte sniffing
+	signRes, err := signer.SignBytes(minimalWAV, &SignParams{
+		DigitalSourceType: DigitalSourceTypeDigitalCapture,
+	})
+	if err != nil {
+		t.Fatalf("SignBytes WAV failed: %v", err)
+	}
+	if len(signRes.SignedBytes) <= len(minimalWAV) {
+		t.Fatalf("expected signed WAV to be larger than source")
+	}
+
+	validator, err := NewValidator(WithSkipTrustChecks(true))
+	if err != nil {
+		t.Fatalf("NewValidator failed: %v", err)
+	}
+	defer validator.Close()
+
+	report, err := validator.ValidateBytes(signRes.SignedBytes, "")
+	if err != nil {
+		t.Fatalf("ValidateBytes WAV failed: %v", err)
+	}
+	if !report.HasCredentials || report.Badge() != BadgeSigned {
+		t.Fatalf("expected signed WAV to validate as SIGNED, got badge=%s", report.Badge())
+	}
+	if report.ActiveManifest == nil || !strings.Contains(report.ActiveManifest.ClaimGenerator, "GoWAVSigner") {
+		t.Errorf("expected ClaimGenerator to contain GoWAVSigner, got %+v", report.ActiveManifest)
+	}
+}
+
 

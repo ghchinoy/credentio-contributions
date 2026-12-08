@@ -36,6 +36,7 @@
 #include "crypto/hash.h"
 #include "crypto/templated_crypto_write_handler.h"
 #include "formats/bmff/writer.h"
+#include "formats/core_media_type_assessor.h"
 #include "formats/gif/writer.h"
 #include "formats/id3/writer.h"
 #include "formats/jpeg/writer.h"
@@ -58,6 +59,7 @@
 #include "testing/local_key_crypto_write_handler.h"
 #include "utils/crjson.h"
 #include "utils/media_type.h"
+#include "utils/media_type_assessor.h"
 #include "validator/asset_validator_impl.h"
 #include "validator/result.h"
 #include "validator/validator_options.h"
@@ -91,82 +93,21 @@ char* DuplicateString(const std::string& str) {
   return copy;
 }
 
+const credentio::MediaTypeAssessor& GetCoreMediaTypeAssessor() {
+  static const auto* assessor =
+      credentio::CreateCoreMediaTypeAssessor().release();
+  return *assessor;
+}
+
 std::optional<std::string> SniffMediaType(riegeli::Reader& reader) {
   if (!reader.Seek(0) || reader.pos() != 0) {
     return std::nullopt;
   }
-  char buf[32];
-  size_t length_read = 0;
-  if (!reader.Read(32, buf, &length_read) || length_read < 4) {
-    reader.Seek(0);
-    return std::nullopt;
-  }
+  auto detected = GetCoreMediaTypeAssessor().DetermineMediaType(reader);
   reader.Seek(0);
-
-  const uint8_t* b = reinterpret_cast<const uint8_t*>(buf);
-
-  // ID3 tag header (MP3 / MPEG audio container)
-  if (length_read >= 3 && b[0] == 0x49 && b[1] == 0x44 && b[2] == 0x33) {
-    return "audio/mpeg";
+  if (detected.ok() && detected->has_value()) {
+    return std::string(**detected);
   }
-
-  // FLAC header
-  if (length_read >= 4 && b[0] == 0x66 && b[1] == 0x4C && b[2] == 0x61 && b[3] == 0x43) {
-    return "audio/flac";
-  }
-
-  // JPEG header
-  if (length_read >= 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF) {
-    return "image/jpeg";
-  }
-
-  // PNG header
-  if (length_read >= 8 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47 &&
-      b[4] == 0x0D && b[5] == 0x0A && b[6] == 0x1A && b[7] == 0x0A) {
-    return "image/png";
-  }
-
-  // GIF header
-  if (length_read >= 6 && b[0] == 0x47 && b[1] == 0x49 && b[2] == 0x46 && b[3] == 0x38 &&
-      (b[4] == 0x37 || b[4] == 0x39) && b[5] == 0x61) {
-    return "image/gif";
-  }
-
-  // PDF header
-  if (length_read >= 4 && b[0] == 0x25 && b[1] == 0x50 && b[2] == 0x44 && b[3] == 0x46) {
-    return "application/pdf";
-  }
-
-  // TIFF header (little-endian II* or big-endian MM*)
-  if (length_read >= 4 &&
-      ((b[0] == 0x49 && b[1] == 0x49 && b[2] == 0x2A && b[3] == 0x00) ||
-       (b[0] == 0x4D && b[1] == 0x4D && b[2] == 0x00 && b[3] == 0x2A))) {
-    return "image/tiff";
-  }
-
-  // ZIP / OOXML header (PK\x03\x04)
-  if (length_read >= 4 && b[0] == 0x50 && b[1] == 0x4B && b[2] == 0x03 && b[3] == 0x04) {
-    return "application/zip";
-  }
-
-  // RIFF container
-  if (length_read >= 12 && b[0] == 0x52 && b[1] == 0x49 && b[2] == 0x46 && b[3] == 0x46) {
-    absl::string_view form(buf + 8, 4);
-    if (form == "WAVE") return "audio/wav";
-    if (form == "WEBP") return "image/webp";
-    if (form == "AVI ") return "video/x-msvideo";
-  }
-
-  // ISOBMFF / ftyp box
-  if (length_read >= 12 && b[4] == 0x66 && b[5] == 0x74 && b[6] == 0x79 && b[7] == 0x70) {
-    absl::string_view brand(buf + 8, 4);
-    if (brand == "avif" || brand == "avis") return "image/avif";
-    if (brand == "heic" || brand == "heix" || brand == "mif1") return "image/heic";
-    if (brand == "M4A ") return "audio/mp4";
-    if (brand == "qt  ") return "video/quicktime";
-    return "video/mp4";
-  }
-
   return std::nullopt;
 }
 
@@ -361,7 +302,7 @@ absl::Status SignReaderToWriter(
                  "application/"
                  "vnd.openxmlformats-officedocument.spreadsheetml.sheet") {
     credentio::ZipWriter writer(generator->get());
-    write_status = writer.Write(request, &source, &destination);
+    write_status = writer.Write(std::move(request), &source, &destination);
   } else {
     write_status = absl::UnimplementedError(
         absl::StrCat("Unsupported media type for signing: ", media_type));
@@ -594,7 +535,7 @@ cr_signer* cr_signer_create(
   s->generator_name =
       (generator_name && strlen(generator_name) > 0) ? generator_name : "Credentio";
   s->generator_version =
-      (generator_version && strlen(generator_version) > 0) ? generator_version : "0.2.2";
+      (generator_version && strlen(generator_version) > 0) ? generator_version : "0.3.0";
 
   // Validate that the key and certificate chain can initialize a write handler
   auto test_handler = credentio::CreateLocalKeyCryptoWriteHandler(s->crypto_options);
@@ -771,7 +712,7 @@ void cr_bytes_free(uint8_t* bytes) {
 }
 
 const char* cr_version(void) {
-  return "0.2.2-credentio-c";
+  return "0.3.0-credentio-c";
 }
 
 }  // extern "C"

@@ -313,6 +313,7 @@ if [[ "${BASE_SHA}" != "${ANALYZED_SHA}" ]]; then
         $p == "crypto/default/hasher.h" or
         $p == "crypto/default/pem.h" or
         $p == "formats/bmff/writer.h" or
+        $p == "formats/core_media_type_assessor.h" or
         $p == "formats/gif/writer.h" or
         $p == "formats/id3/writer.h" or
         $p == "formats/jpeg/writer.h" or
@@ -328,6 +329,7 @@ if [[ "${BASE_SHA}" != "${ANALYZED_SHA}" ]]; then
         $p == "testing/local_key_crypto_write_handler.cc" or
         $p == "utils/crjson.h" or
         $p == "utils/media_type.h" or
+        $p == "utils/media_type_assessor.h" or
         $p == "validator/asset_validator_impl.h" or
         $p == "validator/result.h" or
         $p == "validator/validator_options.h"

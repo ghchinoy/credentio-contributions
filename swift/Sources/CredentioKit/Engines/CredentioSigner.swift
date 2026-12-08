@@ -70,7 +70,7 @@ public actor CredentioSigner {
         tsaKeyPEM: String? = nil,
         tsaCertPEM: String? = nil,
         generatorName: String = "CredentioKit",
-        generatorVersion: String = "0.2.2"
+        generatorVersion: String = "0.3.0"
     ) throws {
         #if canImport(CredentioC)
         let rawPtr = claimSignerKeyPEM.withCString { keyCStr in

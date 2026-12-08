@@ -376,5 +376,93 @@ def test_sign_and_validate_round_trip(tmp_path):
         assert file_report.badge == BadgeState.SIGNED
 
 
+def test_c2pa_2_5_and_pqc_ml_dsa_crjson():
+    raw_payload = """
+    {
+        "@context": ["https://c2pa.org/crjson/crJSON.schema.json"],
+        "manifests": [
+            {
+                "label": "urn:c2pa:pqc-2-5-manifest",
+                "claim.v2": {
+                    "dc:title": "Post-Quantum Signed Audio",
+                    "specVersion": "2.5.0",
+                    "claim_generator_info": [
+                        {
+                            "name": "CredentioPQC",
+                            "version": "0.3.0",
+                            "specVersion": "2.5.0"
+                        }
+                    ]
+                },
+                "signature": {
+                    "algorithm": "ML-DSA-65",
+                    "certificateInfo": {
+                        "issuer": { "CN": "Google PQC Test CA" }
+                    }
+                },
+                "validationResults": {
+                    "specVersion": "2.5.0",
+                    "activeManifest": {
+                        "success": [
+                            { "code": "claimSignature.validated" },
+                            { "code": "assertion.dataHash.match" }
+                        ]
+                    }
+                }
+            }
+        ]
+    }
+    """
+    report = parse_crjson(raw_json=raw_payload, media_type="audio/wav")
+    assert report.has_credentials is True
+    assert report.spec_version == "2.5.0"
+    assert report.badge == BadgeState.SIGNED
+    active = report.active_manifest
+    assert active is not None
+    assert active.title == "Post-Quantum Signed Audio"
+    assert active.signature is not None
+    assert active.signature.algorithm == "ML-DSA-65"
+    assert active.signature.issuer == "Google PQC Test CA"
+
+
+# Minimal valid 1-sample 16-bit mono 44.1 kHz RIFF/WAV file (46 bytes)
+MINIMAL_WAV_BYTES = (
+    b"RIFF\x26\x00\x00\x00WAVE"
+    b"fmt \x10\x00\x00\x00\x01\x00\x01\x00\x44\xac\x00\x00\x88\x58\x01\x00\x02\x00\x10\x00"
+    b"data\x02\x00\x00\x00\x00\x00"
+)
+
+
+@pytest.mark.skipif(_find_library_path() is None, reason="Native libcredentio_c shared library not built yet")
+def test_wav_sign_and_validate_auto_sniff():
+    from credentio import Signer, Validator
+
+    with Signer(
+        claim_signer_key_pem=TEST_CLAIM_SIGNER_KEY_PEM,
+        claim_signer_cert_pem=TEST_CLAIM_SIGNER_CERT_PEM,
+        generator_name="PythonWAVSigner",
+        generator_version="0.3.0",
+    ) as signer:
+        # Pass media_type=None to verify CreateCoreMediaTypeAssessor byte sniffing
+        res = signer.sign_bytes(
+            MINIMAL_WAV_BYTES,
+            media_type=None,
+            digital_source_type="http://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture",
+        )
+        assert res.signed_bytes is not None
+        assert res.byte_size > len(MINIMAL_WAV_BYTES)
+
+    with Validator(
+        claim_signer_trust_pem=TEST_ROOT_CA_CERT_PEM,
+        skip_trust_checks=True,
+    ) as validator:
+        report = validator.validate_bytes(res.signed_bytes, media_type=None)
+        assert report.has_credentials is True
+        assert report.badge == BadgeState.SIGNED
+        assert report.active_manifest is not None
+        assert "PythonWAVSigner" in (report.active_manifest.claim_generator or "")
+
+
+
 
 

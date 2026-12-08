@@ -479,4 +479,56 @@ final class CredentioCrjsonMapperTests: XCTestCase {
         XCTAssertEqual(report.badge, .signed)
         XCTAssertTrue((report.activeManifest?.claimGenerator ?? "").contains("SwiftCredentioSigner"))
     }
+
+    func testC2pa25AndPqcMlDsaCrjsonMapping() {
+        let rawPayload = """
+        {
+            "@context": ["https://c2pa.org/crjson/crJSON.schema.json"],
+            "manifests": [
+                {
+                    "label": "urn:c2pa:pqc-2-5-manifest",
+                    "claim.v2": {
+                        "dc:title": "Post-Quantum Signed Audio",
+                        "specVersion": "2.5.0",
+                        "claim_generator_info": [
+                            {
+                                "name": "CredentioPQC",
+                                "version": "0.3.0",
+                                "specVersion": "2.5.0"
+                            }
+                        ]
+                    },
+                    "signature": {
+                        "algorithm": "ML-DSA-65",
+                        "certificateInfo": {
+                            "issuer": { "CN": "Google PQC Test CA" }
+                        }
+                    },
+                    "validationResults": {
+                        "specVersion": "2.5.0",
+                        "activeManifest": {
+                            "success": [
+                                { "code": "claimSignature.validated" },
+                                { "code": "assertion.dataHash.match" }
+                            ]
+                        }
+                    }
+                }
+            ]
+        }
+        """
+
+        let report = CredentioCrjsonMapper.mapReport(
+            json: rawPayload,
+            mediaType: "audio/wav",
+            elapsed: .zero
+        )
+
+        XCTAssertTrue(report.hasCredentials)
+        XCTAssertEqual(report.specVersion, "2.5.0")
+        XCTAssertEqual(report.badge, .signed)
+        XCTAssertEqual(report.activeManifest?.title, "Post-Quantum Signed Audio")
+        XCTAssertEqual(report.activeManifest?.signature?.algorithm, "ML-DSA-65")
+        XCTAssertEqual(report.activeManifest?.signature?.issuer, "Google PQC Test CA")
+    }
 }
