@@ -76,13 +76,14 @@ jobs:
           set +e
           REPORT_JSON="$(./scripts/analyze-credentio-upstream.sh "${ANALYZE_ARGS[@]}" --json)"
           ANALYZE_RC=$?
+          ./scripts/analyze-credentio-upstream.sh "${ANALYZE_ARGS[@]}" --markdown > drift_analysis_report.md
+          MARKDOWN_RC=$?
           set -e
-          if [[ "$ANALYZE_RC" -eq 2 ]]; then
+          if [[ "$ANALYZE_RC" -eq 2 || "$MARKDOWN_RC" -eq 2 ]]; then
             echo "ERROR: Upstream impact analysis failed." >&2
             exit 2
           fi
 
-          ./scripts/analyze-credentio-upstream.sh "${ANALYZE_ARGS[@]}" --markdown > drift_analysis_report.md
           cat drift_analysis_report.md >> "$GITHUB_STEP_SUMMARY"
 
           PINNED_SHA="$(echo "$REPORT_JSON" | jq -r '.pinned_sha')"
