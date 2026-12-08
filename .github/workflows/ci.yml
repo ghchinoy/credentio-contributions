@@ -51,7 +51,7 @@ jobs:
 
       - name: Fetch prebuilt native library
         run: |
-          ./scripts/fetch-prebuilt-lib.sh 0.2.2
+          ./scripts/fetch-prebuilt-lib.sh 0.3.0
 
       - name: Run Go tests
         run: |
