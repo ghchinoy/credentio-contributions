@@ -32,6 +32,7 @@ import struct
 import sys
 import time
 from typing import Any, Dict, List, Optional, Tuple, Union
+import zipfile
 
 # ============================================================================
 # 1. Models and Taxonomies (Repurposed from credentio.models)
@@ -383,9 +384,11 @@ def parse_crjson(
 # 3. Media Sniffing & Pure-Python Container Inspection Fallback
 # ============================================================================
 
-def sniff_media_type(header: bytes) -> Optional[str]:
-    """Sniffs standard MIME types from initial file magic bytes."""
+def sniff_media_type(header: bytes, path: Optional[Path] = None) -> Optional[str]:
+    """Sniffs standard MIME types from initial file magic bytes (and OOXML ZIP entries)."""
     if len(header) >= 3 and header[:3] == b"ID3":
+        return "audio/mpeg"
+    if len(header) >= 2 and header[0] == 0xFF and (header[1] & 0xE6) == 0xE2 and (header[1] & 0x18) != 0x08:
         return "audio/mpeg"
     if len(header) >= 4 and header[:4] == b"fLaC":
         return "audio/flac"
@@ -397,6 +400,24 @@ def sniff_media_type(header: bytes) -> Optional[str]:
         return "image/gif"
     if len(header) >= 4 and header[:4] == b"%PDF":
         return "application/pdf"
+    if len(header) >= 4 and header[:4] in (b"II*\x00", b"MM\x00*"):
+        if path is not None and path.suffix.lower() == ".dng":
+            return "image/x-adobe-dng"
+        return "image/tiff"
+    if len(header) >= 4 and header[:4] == b"PK\x03\x04":
+        if path is not None:
+            try:
+                with zipfile.ZipFile(path, "r") as zf:
+                    names = zf.namelist()[:512]
+                    if any(n.startswith("word/") for n in names):
+                        return "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                    if any(n.startswith("ppt/") for n in names):
+                        return "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                    if any(n.startswith("xl/") for n in names):
+                        return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            except Exception:
+                pass
+        return "application/zip"
     if len(header) >= 12 and header[:4] == b"RIFF":
         form = header[8:12]
         if form == b"WAVE":
@@ -413,6 +434,8 @@ def sniff_media_type(header: bytes) -> Optional[str]:
             return "image/heic"
         if brand == b"M4A ":
             return "audio/mp4"
+        if brand == b"qt  ":
+            return "video/quicktime"
         return "video/mp4"
     return None
 
@@ -445,7 +468,7 @@ def inspect_media_fallback(path: Path) -> ProvenanceReport:
     try:
         with open(path, "rb") as f:
             header = f.read(64)
-            media_type = sniff_media_type(header)
+            media_type = sniff_media_type(header, path=path)
             f.seek(0)
             data = f.read()
     except Exception as e:

@@ -246,8 +246,8 @@ python3 plugins/c2pa-inspector/skills/c2pa-inspect/scripts/inspect_c2pa.py \
     [ Human Table Output ]              [ Structured JSON ]
 ```
 
-1. **Native Credentio C-ABI Engine:**
-   When `libcredentio_c.so` or `libcredentio_c.dylib` is available, the script loads it through CFFI to execute complete cryptographic validation. It evaluates RSA/ECDSA digital signatures, X.509 certificate chains, RFC 3161 timestamps, and BMFF byte hashes in 3 to 5 milliseconds per file.
+1. **Native Credentio C-ABI Engine (`libcredentio_c` v0.3.0+):**
+   When `libcredentio_c.so` or `libcredentio_c.dylib` is available (via `fetch_native_lib.sh`), the script loads it through CFFI to execute complete cryptographic validation. It evaluates RSA, ECDSA, EdDSA, and post-quantum `ML-DSA-44/65/87` COSE signatures, X.509 certificate chains, RFC 3161 timestamps, C2PA 2.2/2.4/2.5 manifests, and automatic container detection via `CreateCoreMediaTypeAssessor()` (including OOXML `.docx`/`.pptx`/`.xlsx`, PDF, TIFF/DNG, BMFF, RIFF/WAV, and ID3/FLAC) in 3 to 5 milliseconds per file.
 2. **Pure-Python Container Fallback:**
    When operating in lightweight container environments or agent sandboxes without Bazel or compiled libraries, the script inspects media container boxes directly in pure Python. It identifies JUMBF superboxes, extracts claim generators, assertion counts, digital source types, and training consent markers without failing.
 
