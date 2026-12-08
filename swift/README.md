@@ -1,18 +1,20 @@
 # CredentioKit (Swift / Apple Platforms)
 
-High-performance native Swift bindings for [Google Credentio](https://mediaprovenance.googlesource.com/credentio/) C2PA Content Credentials validator.
+High-performance native Swift bindings for [Google Credentio](https://mediaprovenance.googlesource.com/credentio/) C2PA Content Credentials validation and in-process signing.
+
+> **Disclaimer:** This project is an open-source community contribution and is not an officially supported Google product.
 
 ---
 
-## 🚀 Overview
+## Overview
 
 `CredentioKit` provides:
-- **In-process C2PA validation & signing**: Sub-millisecond core verification and manifest signing running directly via a C-ABI static XCFramework (`CredentioC.xcframework`).
-- **Sendable & Actor-isolated**: Pure Swift 6 concurrency safety (`CredentioNativeEngine` and `CredentioSigner`).
-- **App Sandbox Compliant**: In-process engine requires zero child subprocesses or sandbox entitlements.
-- **Pure Swift Fallback**: Compiles immediately with zero C++ toolchain requirements for CLI/crJSON workflows.
-- **Built-in Format Detection**: `SupportedFormats` helper for image, video, audio, and document validation.
-- **Cross-platform Apple support**: macOS 14.0+ and iOS 16.0+ (prebuilt binary targets macOS arm64; other platforms build from source).
+- **In-process C2PA validation & signing:** Sub-millisecond core verification (including post-quantum `ML-DSA-44/65/87` COSE signatures and C2PA `2.5.0` manifests) and manifest signing running directly via a C-ABI static XCFramework (`CredentioC.xcframework`).
+- **Sendable & Actor-isolated:** Pure Swift 6 concurrency safety (`CredentioNativeEngine` and `CredentioSigner`).
+- **App Sandbox Compliant:** In-process engine requires zero child subprocesses or sandbox entitlements.
+- **Pure Swift Fallback:** Compiles immediately with zero C++ toolchain requirements for CLI/crJSON workflows.
+- **Built-in Format Detection:** `SupportedFormats` helper plus upstream `CreateCoreMediaTypeAssessor()` covering JPEG, PNG, GIF, TIFF/DNG, WebP, AVIF, HEIC, MP4, MOV, MP3, FLAC, WAV, PDF, and OOXML (`.docx`, `.pptx`, `.xlsx`).
+- **Cross-platform Apple support:** macOS 14.0+ and iOS 16.0+ (prebuilt binary targets macOS arm64; other platforms build from source).
 
 ---
 
@@ -90,4 +92,14 @@ let signRes = try await signer.sign(
     outputURL: URL(fileURLWithPath: "signed.png")
 )
 print("Signed \(signRes.byteSize) bytes")
+```
+
+---
+
+## Command-Line Interface (`credentio-cli`)
+
+```bash
+cd swift
+swift run credentio-cli validate ../photo.jpg --json
+swift run credentio-cli sign ../input.png -o ../signed.png --key ../claim_signer_key.pem --cert ../claim_signer_cert.pem
 ```

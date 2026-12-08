@@ -8,6 +8,8 @@ Idiomatic `cgo` bindings for [Google Credentio](https://mediaprovenance.googleso
 
 ## Installation
 
+Requires **Go 1.22+** with `CGO_ENABLED=1` and a C toolchain (Clang or GCC).
+
 1. Add the Go module dependency:
    ```bash
    go get github.com/ghchinoy/credentio-contributions/go@v0.3.0
@@ -16,6 +18,8 @@ Idiomatic `cgo` bindings for [Google Credentio](https://mediaprovenance.googleso
    ```bash
    make fetch-lib   # or: make build-lib
    ```
+
+Supports JPEG, PNG, GIF, TIFF/DNG, WebP, AVIF, HEIC, MP4, MOV, MP3, FLAC, WAV, PDF, and OOXML (`.docx`, `.pptx`, `.xlsx`) via both file (`ValidateFile`, `SignFile`) and in-memory (`ValidateBytes`, `SignBytes`) APIs, including post-quantum `ML-DSA-44/65/87` verification and C2PA `2.5.0` manifests.
 
 ---
 
@@ -85,3 +89,5 @@ cd go && CGO_ENABLED=1 go build -o ../bin/credentio ./cmd/credentio && cd ..
 ./bin/credentio sign input.png -o signed.png -key ./test_pki/claim_signer_key.pem -cert ./test_pki/claim_signer_cert.pem
 ./bin/credentio validate signed.png -json
 ```
+
+For a standalone interactive Bubble Tea TUI and Homebrew-packaged binary built on this module, see [credentialctl](https://github.com/ghchinoy/credentialctl).

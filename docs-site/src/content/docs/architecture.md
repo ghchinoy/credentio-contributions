@@ -69,6 +69,7 @@ CR_EXPORT const char* cr_signer_last_error(cr_signer* signer);
 CR_EXPORT double cr_signer_last_internal_seconds(cr_signer* signer);
 CR_EXPORT void cr_string_free(char* str);
 CR_EXPORT void cr_bytes_free(uint8_t* bytes);
+CR_EXPORT const char* cr_version(void);
 ```
 
 ---
@@ -106,18 +107,13 @@ Because `credentio::ValidationResult` retains the extracted `manifest_store_byte
 
 ## 4. Container Sniffing & Format Resolution
 
-Google Credentio relies on format extractors (such as `Id3Extractor` for MPEG audio, `RiffExtractor` for WAV/WebP, and `IsobmffExtractor` for MP4/ISOBMFF). When an asset is named with a mismatched extension (for example, an MP3 stream saved with a `.wav` extension), relying only on file extension causes extractor dispatch to fail.
+Google Credentio relies on format extractors (such as `Id3Extractor` for MPEG/FLAC audio, `RiffExtractor` for WAV/WebP, `ZipExtractor` for OOXML documents, and `BmffExtractor` for MP4/ISOBMFF). When an asset is named with a mismatched extension (for example, an MP3 stream saved with a `.wav` extension) or passed as an in-memory byte buffer without a filename, relying only on file extension causes extractor dispatch to fail.
 
-To ensure resilience, the C-ABI layer and language bindings inspect the leading 32 header bytes before falling back to filename extension:
-- `49 44 33` (`ID3`) $\to$ `audio/mpeg`
-- `66 4C 61 43` (`fLaC`) $\to$ `audio/flac`
-- `52 49 46 46 .... 57 41 56 45` (`RIFF...WAVE`) $\to$ `audio/wav`
-- `52 49 46 46 .... 57 45 42 50` (`RIFF...WEBP`) $\to$ `image/webp`
-- `FF D8 FF` $\to$ `image/jpeg`
-- `89 50 4E 47` $\to$ `image/png`
-- `47 49 46 38` (`GIF87a` / `GIF89a`) $\to$ `image/gif`
-- `25 50 44 46` $\to$ `application/pdf`
-- `.... 66 74 79 70` (`ftyp`) $\to$ `video/mp4`, `audio/mp4`, `image/heic`, `image/avif`
+As of `v0.3.0`, `native/credentio_c.cc` delegates container detection to upstream `credentio::CreateCoreMediaTypeAssessor()` (see [ADR-0003](https://github.com/ghchinoy/credentio-contributions/blob/main/docs/adr/0003-core-media-type-assessor.md)):
+- Runs non-consuming Riegeli reads across all nine upstream format assessors (`Jpeg`, `Png`, `Gif`, `Pdf`, `Riff`, `Id3`, `Zip`, `Tiff`, and `Bmff`).
+- Scans ZIP local headers and the Central Directory (`word/`, `ppt/`, `xl/`) to distinguish `.docx`, `.pptx`, and `.xlsx` OOXML archives from generic `.zip` files on raw byte buffers.
+- Recognizes raw MPEG Layer III sync headers, ID3v2-prefixed MP3 and FLAC streams, DNG tags inside TIFF files, RIFF (`WAVE`, `WEBP`, `AVI `), and expanded ISOBMFF brands (`mp4`, `mov`, `heic`, `avif`, `m4a`).
+- Falls back to `credentio::MediaType(file_path)` when reading files on disk whose leading bytes do not match a core assessor.
 
 ---
 
@@ -152,7 +148,7 @@ For web browsers, web workers, Node.js, and edge runtimes, `scripts/build-wasm.s
 em++ -O3 -std=c++20 \
   -sMODULARIZE=1 -sEXPORT_ES6=1 \
   -sALLOW_MEMORY_GROWTH=1 \
-  -sEXPORTED_FUNCTIONS="['_cr_validator_create','_cr_validator_free','_cr_validate_bytes','_cr_validate_file','_cr_last_error','_cr_last_internal_seconds','_cr_string_free','_cr_version','_malloc','_free']" \
+  -sEXPORTED_FUNCTIONS="['_cr_validator_create','_cr_validator_free','_cr_validate_file','_cr_validate_bytes','_cr_last_error','_cr_last_internal_seconds','_cr_signer_create','_cr_signer_free','_cr_sign_file','_cr_sign_bytes','_cr_signer_last_error','_cr_signer_last_internal_seconds','_cr_string_free','_cr_bytes_free','_cr_version','_malloc','_free']" \
   -sEXPORTED_RUNTIME_METHODS="['stringToUTF8','UTF8ToString','lengthBytesUTF8','HEAPU8']" \
   ...
 ```

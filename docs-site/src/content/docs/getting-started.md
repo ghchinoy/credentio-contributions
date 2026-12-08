@@ -1,72 +1,71 @@
 ---
 title: Quick Start
-description: Build native Credentio libraries and run Python, Go, Swift, and WebAssembly validation in minutes.
+description: Install prebuilt Credentio bindings or compile native libraries from source for Python, Go, Swift, and WebAssembly.
 ---
 
-Follow this guide to set up Google Credentio, compile the native libraries, and validate C2PA assets across Python, Go, Swift, or WebAssembly/TypeScript.
-
----
-
-## 1. Prerequisites
-
-- **Operating System:** macOS (Apple Silicon or Intel) or Linux (x86_64 or aarch64)
-- **C++ Toolchain:** Clang with C++20 support
-- **Build System:** [Bazel 7.0+](https://bazel.build/) (or `bazelisk`)
-- **Language Toolchains:**
-  - Python 3.10+ with `pip`
-  - Go 1.21+
-  - Xcode 16+ (for Swift / Apple platforms)
-
-> **Note on Prebuilt Binaries:** Pre-compiled release binaries currently target **macOS (arm64)** and **Linux (x86_64)**. Other architectures (such as Intel Mac, Linux aarch64, or iOS devices) can be compiled directly from source using the prerequisites above.
+Choose either prebuilt GitHub Release binaries for immediate setup or compile native C++ libraries from Google Credentio source, then jump directly to your language below.
 
 ---
 
-## 2. Clone Repositories
+## Option A: Use Prebuilt Binaries (Recommended)
 
-Because Credentio is developed at `HEAD`, clone the official upstream repository alongside `credentio-contributions` and check out the validated commit (`0397e7f`):
+Pre-compiled release binaries for **macOS (arm64)**, **Linux (x86_64)**, and **WebAssembly** are published on [GitHub Releases (`v0.3.0`)](https://github.com/ghchinoy/credentio-contributions/releases/tag/v0.3.0):
+
+| Language | Install / Fetch |
+| :--- | :--- |
+| **Python** | `pip install https://github.com/ghchinoy/credentio-contributions/releases/download/v0.3.0/credentio-0.3.0-cp311-cp311-macosx_11_0_arm64.whl` |
+| **Go** | `go get github.com/ghchinoy/credentio-contributions/go@v0.3.0` then `make fetch-lib` |
+| **Swift** | Add `.package(url: "https://github.com/ghchinoy/credentio-contributions.git", from: "0.3.0")` to `Package.swift` |
+| **WebAssembly / TS** | `npm install https://github.com/ghchinoy/credentio-contributions/releases/download/v0.3.0/ghchinoy-credentio-wasm-0.3.0.tgz` |
+
+---
+
+## Option B: Build Native Libraries from Source
+
+Build from source when contributing to this repository or targeting Intel macOS (`x86_64`), Linux `aarch64`, or iOS devices.
+
+### Prerequisites
+- **Operating System:** macOS (Apple Silicon or Intel) or Linux (`x86_64` or `aarch64`)
+- **C++ Toolchain:** Clang with C++20 support and [Bazel 7.0+](https://bazel.build/) (or `bazelisk`)
+- **Language Toolchains (as needed):** Python 3.10+, Go 1.22+, Xcode 16+ (Swift), Node.js 18+ (WASM/TS)
+
+### 1. Clone Repositories
+
+Because Credentio is developed at `HEAD`, clone upstream alongside `credentio-contributions` and check out the validated commit (`0397e7f`):
 
 ```bash
-# 1. Clone Google Credentio:
 git clone https://mediaprovenance.googlesource.com/credentio
-cd credentio
-git checkout 0397e7fa16e442291f5f1068e2dfce7bf181e794
-cd ..
+git -C credentio checkout 0397e7fa16e442291f5f1068e2dfce7bf181e794
 
-# 2. Clone Credentio Contributions:
 git clone https://github.com/ghchinoy/credentio-contributions.git
 cd credentio-contributions
 ```
 
----
-
-## 3. Build Native Libraries
+### 2. Compile Your Target's Native Library
 
 ```bash
-# Build the dynamic shared library (for Python and Go):
+# Dynamic shared library (for Python and Go):
 make build-lib
 
-# Build the static XCFramework (for Swift / Apple platforms):
+# Static XCFramework (for Swift / Apple platforms):
 make build-swift
+
+# Single-threaded WebAssembly binary (for TypeScript / Browser / Node.js):
+make build-wasm
 ```
 
 ---
 
-## 4. Python Quick Start
+## Choose Your Language
 
-### Installation
-```bash
-make python-install
-```
+### Python (`credentio`)
 
-### Validating an Asset File
-Create `example.py`:
+Install from a prebuilt wheel above or run `make python-install` in editable mode after `make fetch-lib` / `make build-lib`, then create `example.py`:
 
 ```python
 from credentio import Validator
 
-# 1. Initialize the validator
 with Validator(skip_trust_checks=True) as validator:
-    # 2. Validate a media file
     report = validator.validate_file("sample.jpg")
 
     if report.has_credentials:
@@ -85,9 +84,9 @@ python3 example.py
 
 ---
 
-## 5. Go Quick Start
+### Go (`github.com/ghchinoy/credentio-contributions/go`)
 
-Ensure the native shared library is available (via `make fetch-lib` or Step 3 `make build-lib`), then create `main.go`:
+Ensure `libcredentio_c` is staged (via `make fetch-lib` or `make build-lib`), then create `main.go`:
 
 ```go
 package main
@@ -100,7 +99,6 @@ import (
 )
 
 func main() {
-	// 1. Initialize a thread-safe validator
 	validator, err := credentio.NewValidator(
 		credentio.WithSkipTrustChecks(true),
 	)
@@ -109,8 +107,7 @@ func main() {
 	}
 	defer validator.Close()
 
-	// 2. Validate an asset
-	report, err := validator.ValidateFile("sample.mp4", "video/mp4")
+	report, err := validator.ValidateFile("sample.mp4", "")
 	if err != nil {
 		log.Fatalf("Validation failed: %v", err)
 	}
@@ -133,9 +130,9 @@ CGO_ENABLED=1 go run main.go
 
 ---
 
-## 6. Swift Quick Start
+### Swift (`CredentioKit`)
 
-Add `CredentioKit` to your `Package.swift`:
+Add `CredentioKit` to your `Package.swift`, then validate asynchronously:
 
 ```swift
 import CredentioKit
@@ -153,23 +150,16 @@ if report.hasCredentials {
 
 ---
 
-## 7. WebAssembly & TypeScript Quick Start
+### WebAssembly & TypeScript (`@ghchinoy/credentio-wasm`)
 
-Install the `@ghchinoy/credentio-wasm` package:
-
-```bash
-npm install @ghchinoy/credentio-wasm
-```
-
-### In-Browser or Node.js Validation
+Install `@ghchinoy/credentio-wasm` from the `v0.3.0` release tarball and run in browsers, workers, or Node.js:
 
 ```typescript
 import { CredentioValidator } from '@ghchinoy/credentio-wasm';
 
-// Initialize the validator
+// Automatic cleanup with TypeScript 'using' (or call validator.close() in finally)
 using validator = await CredentioValidator.create({ skipTrustChecks: true });
 
-// Validate in-memory bytes or Blob
 const report = await validator.validateBytes(mediaBuffer);
 
 if (report.hasCredentials) {
@@ -180,4 +170,3 @@ if (report.hasCredentials) {
   console.log('No C2PA Content Credentials found.');
 }
 ```
-

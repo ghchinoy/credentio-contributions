@@ -10,15 +10,15 @@ Idiomatic, high-performance **Python**, **Go**, **Swift**, and **WebAssembly/Typ
 ## Table of Contents
 
 - [Overview](#overview)
-- [Prerequisites](#prerequisites)
 - [Quick Start](#quick-start)
-  - [Step 0: Clone Repositories](#step-0-clone-repositories)
-  - [Step 1: Build Native Libraries](#step-1-build-native-libraries)
-  - [Step 2: Python Usage](#step-2-python-usage)
-  - [Step 3: Go Usage](#step-3-go-usage)
-  - [Step 4: Swift Usage](#step-4-swift-usage)
-  - [Step 5: WebAssembly / TypeScript Usage](#step-5-webassembly--typescript-usage)
-  - [Step 6: Command-Line Interface (CLI)](#step-6-command-line-interface-cli)
+  - [Option A: Use Prebuilt Binaries (Recommended)](#option-a-use-prebuilt-binaries-recommended)
+  - [Option B: Build Native Libraries from Source](#option-b-build-native-libraries-from-source)
+- [Language Usage (Choose Your Binding)](#language-usage-choose-your-binding)
+  - [Python (`credentio`)](#python-credentio)
+  - [Go (`github.com/ghchinoy/credentio-contributions/go`)](#go-githubcomghchinoycredentio-contributionsgo)
+  - [Swift (`CredentioKit`)](#swift-credentiokit)
+  - [WebAssembly / TypeScript (`@ghchinoy/credentio-wasm`)](#webassembly--typescript-ghchinoycredentio-wasm)
+- [Command-Line Interfaces (CLI)](#command-line-interfaces-cli)
 - [Distribution Status](#distribution-status)
 - [Documentation Portal](#documentation-portal)
 - [Contributing](#contributing)
@@ -28,78 +28,82 @@ Idiomatic, high-performance **Python**, **Go**, **Swift**, and **WebAssembly/Typ
 
 ## Overview
 
-[Google Credentio](https://mediaprovenance.googlesource.com/credentio/) is an open-source C++ library for verifying and signing [C2PA Content Credentials](https://c2pa.org/) locally in-process without network overhead.
+[Google Credentio](https://mediaprovenance.googlesource.com/credentio/) is an open-source C++20 library for verifying and signing [C2PA Content Credentials](https://c2pa.org/) locally in-process without network overhead.
 
-This repository provides language bindings built on top of a unified C-ABI bridge (`libcredentio_c` / `CredentioC.xcframework` / `credentio.wasm`), bringing sub-millisecond local provenance validation and signing to:
+This repository provides language bindings built on a unified C-ABI bridge (`libcredentio_c`, `CredentioC.xcframework`, and `credentio.wasm`), supporting JPEG, PNG, GIF, TIFF/DNG, WebP, AVIF, HEIC, MP4, MOV, MP3, FLAC, WAV, PDF, and OOXML Office documents (`.docx`, `.pptx`, `.xlsx`), C2PA 2.2/2.4/2.5 manifests, and post-quantum `ML-DSA-44/65/87` COSE signature verification across four ecosystems:
 
-- 🌐 **WebAssembly/TypeScript (`@ghchinoy/credentio-wasm`)**: Isomorphic single-threaded WebAssembly package for browsers, web workers, Node.js, and edge runtimes.
-- 🐍 **Python (`credentio`)**: `cffi`-based library with typed dataclasses, context managers, and zero runtime dependencies.
-- 🐹 **Go (`github.com/ghchinoy/credentio-contributions/go`)**: `cgo`-based package with thread-safe validators, `encoding/json` models, and functional options.
-- 🍏 **Swift (`CredentioKit`)**: Actor-isolated Swift 6 package supporting macOS 14+ and iOS 16+ (prebuilt binaries currently ship macOS arm64; other targets build from source).
-
----
-
-## Prerequisites
-
-- **Operating System:** macOS (Apple Silicon or Intel) or Linux (x86_64, aarch64)
-- **C++ Compiler:** Clang supporting C++20
-- **Build System:** [Bazel 7.0+](https://bazel.build/) (or `bazelisk`)
-- **Language Toolchains:**
-  - Python 3.10+ with `pip`
-  - Go 1.21+
-  - Xcode 16+ (for Swift / macOS / iOS builds)
-  - Node.js 18+ with `npm` (for WebAssembly / TypeScript SDK)
-
-> **Note on Prebuilt Binaries:** Pre-compiled release binaries currently target **macOS (arm64)** and **Linux (x86_64)**. Other architectures (such as Intel Mac, Linux aarch64, or iOS devices) can be compiled directly from source using the prerequisites above.
+- **WebAssembly/TypeScript (`@ghchinoy/credentio-wasm`):** Isomorphic single-threaded WebAssembly package for browsers, web workers, Node.js, and edge runtimes.
+- **Python (`credentio`):** `cffi`-based library with typed dataclasses, context managers, and zero runtime dependencies.
+- **Go (`github.com/ghchinoy/credentio-contributions/go`):** `cgo`-based package with thread-safe validators, `encoding/json` models, and functional options.
+- **Swift (`CredentioKit`):** Actor-isolated Swift 6 package supporting macOS 14+ and iOS 16+ (prebuilt binaries target macOS arm64; other targets build from source).
 
 ---
 
 ## Quick Start
 
-### Step 0: Clone Repositories
+### Option A: Use Prebuilt Binaries (Recommended)
 
-Because Credentio is developed at `HEAD`, clone the upstream repository alongside `credentio-contributions` and check out the validated commit:
+Pre-compiled release binaries for **macOS (arm64)**, **Linux (x86_64)**, and **WebAssembly** are attached to [GitHub Releases (`v0.3.0`)](https://github.com/ghchinoy/credentio-contributions/releases/tag/v0.3.0). Pick your language and install directly without compiling C++:
 
-```bash
-# 1. Clone Google Credentio:
-git clone https://mediaprovenance.googlesource.com/credentio
-cd credentio
-git checkout 0397e7fa16e442291f5f1068e2dfce7bf181e794
-cd ..
+| Language | Install / Fetch Command | Detailed Guide |
+| :--- | :--- | :--- |
+| **Python** | `pip install https://github.com/ghchinoy/credentio-contributions/releases/download/v0.3.0/credentio-0.3.0-cp311-cp311-macosx_11_0_arm64.whl` | [python/README.md](python/README.md) |
+| **Go** | `go get github.com/ghchinoy/credentio-contributions/go@v0.3.0` then `make fetch-lib` | [go/README.md](go/README.md) |
+| **Swift** | Add `.package(url: "https://github.com/ghchinoy/credentio-contributions.git", from: "0.3.0")` to `Package.swift` | [swift/README.md](swift/README.md) |
+| **WebAssembly / TS** | `npm install https://github.com/ghchinoy/credentio-contributions/releases/download/v0.3.0/ghchinoy-credentio-wasm-0.3.0.tgz` | [wasm/README.md](wasm/README.md) |
 
-# 2. Clone Credentio Contributions:
-git clone https://github.com/ghchinoy/credentio-contributions.git
-cd credentio-contributions
-```
+### Option B: Build Native Libraries from Source
 
-> **Note:** The build scripts automatically search for Credentio in `../credentio`, `~/projects/credentio`, or `/workspace/credentio`. You can override this by setting `export CREDENTIO_DIR="/path/to/credentio"`.
+Compile from source if you are contributing to this repository or targeting Intel macOS (`x86_64`), Linux `aarch64`, or iOS devices.
+
+**Prerequisites:**
+- **Operating System:** macOS (Apple Silicon or Intel) or Linux (`x86_64`, `aarch64`)
+- **C++ Toolchain:** Clang supporting C++20 and [Bazel 7.0+](https://bazel.build/) (or `bazelisk`)
+- **Language Toolchains (as needed):** Python 3.10+, Go 1.22+, Xcode 16+ (Swift), Node.js 18+ (WASM/TS)
+
+1. **Clone Repositories:**
+   Because Credentio is developed at `HEAD`, clone upstream alongside `credentio-contributions` and check out the pinned commit (`0397e7f`):
+
+   ```bash
+   git clone https://mediaprovenance.googlesource.com/credentio
+   git -C credentio checkout 0397e7fa16e442291f5f1068e2dfce7bf181e794
+
+   git clone https://github.com/ghchinoy/credentio-contributions.git
+   cd credentio-contributions
+   ```
+
+   > **Note:** Build scripts auto-discover Credentio in `../credentio`, `~/projects/credentio`, or `/workspace/credentio`. Override with `export CREDENTIO_DIR="/path/to/credentio"`.
+
+2. **Compile the Native Target for Your Language:**
+
+   ```bash
+   # Dynamic shared library (for Python and Go):
+   make build-lib
+
+   # Static XCFramework (for Swift / Apple platforms):
+   make build-swift
+
+   # Single-threaded WebAssembly binary (for TypeScript / Browser / Node.js):
+   make build-wasm
+   ```
 
 ---
 
-### Step 1: Build Native Libraries
+## Language Usage (Choose Your Binding)
 
-```bash
-# Build the dynamic shared library (for Python and Go):
-make build-lib
+### Python (`credentio`)
 
-# Build the static XCFramework (for Swift / Apple platforms):
-make build-swift
-```
+Install from a prebuilt wheel (see Option A) or install in editable mode after `make fetch-lib` / `make build-lib`:
 
----
-
-### Step 2: Python Usage
-
-Install the package in your active Python environment:
 ```bash
 make python-install
 ```
 
-Validate a media file:
-```python
-from credentio import Validator
+Validate and sign a media file:
 
-# Initialize a reusable validator instance
+```python
+from credentio import Signer, Validator
+
 with Validator(skip_trust_checks=True) as validator:
     report = validator.validate_file("photo.jpg")
 
@@ -110,25 +114,17 @@ with Validator(skip_trust_checks=True) as validator:
         print(f"Core Time:  {report.core_seconds * 1000:.2f} ms")
     else:
         print("No C2PA Content Credentials found.")
-```
-
-Sign a media file in-process:
-```python
-from credentio import Signer
 
 with Signer(claim_signer_key_pem=key_pem, claim_signer_cert_pem=cert_pem) as signer:
     res = signer.sign_file("input.png", "signed.png")
     print(f"Signed {res.byte_size} bytes in {res.core_seconds * 1000:.2f} ms")
 ```
 
-Run Python tests:
-```bash
-make python-test
-```
+Run tests: `make python-test`. Full guide: [python/README.md](python/README.md).
 
 ---
 
-### Step 3: Go Usage
+### Go (`github.com/ghchinoy/credentio-contributions/go`)
 
 ```go
 package main
@@ -147,7 +143,7 @@ func main() {
 	}
 	defer validator.Close()
 
-	report, err := validator.ValidateFile("photo.jpg", "image/jpeg")
+	report, err := validator.ValidateFile("photo.jpg", "")
 	if err != nil {
 		log.Fatalf("Validation error: %v", err)
 	}
@@ -164,6 +160,7 @@ func main() {
 ```
 
 Generate a C2PA test PKI and sign an asset in Go:
+
 ```go
 pki, _ := credentio.GenerateTestPKI("My Organization")
 signer, _ := credentio.NewSigner(
@@ -178,16 +175,13 @@ res, _ := signer.SignFile("input.png", "signed.png", &credentio.SignParams{
 })
 ```
 
-Run Go tests:
-```bash
-make go-test
-```
+Run tests: `make go-test` (`CGO_ENABLED=1`). Full guide: [go/README.md](go/README.md).
 
 ---
 
-### Step 4: Swift Usage
+### Swift (`CredentioKit`)
 
-Add `CredentioKit` to your `Package.swift`:
+Add `CredentioKit` to your `Package.swift`, then validate or sign asynchronously with actor isolation:
 
 ```swift
 import CredentioKit
@@ -210,23 +204,14 @@ let signRes = try await signer.sign(
 )
 ```
 
-Run Swift tests:
-```bash
-make swift-test
-```
+Run tests: `make swift-test`. Full guide: [swift/README.md](swift/README.md).
 
 ---
 
-### Step 5: WebAssembly / TypeScript Usage
+### WebAssembly / TypeScript (`@ghchinoy/credentio-wasm`)
 
-Install the package (or release tarball):
-```bash
-npm install @ghchinoy/credentio-wasm
-# or from release tarball:
-# npm install https://github.com/ghchinoy/credentio-contributions/releases/download/v0.3.0/ghchinoy-credentio-wasm-0.3.0.tgz
-```
+Validate a media blob or byte buffer in browsers, workers, or Node.js:
 
-Validate a media blob or file in TypeScript / JavaScript:
 ```typescript
 import { CredentioValidator } from '@ghchinoy/credentio-wasm';
 
@@ -238,27 +223,24 @@ try {
 
   if (report.hasCredentials) {
     console.log(`Status:    ${report.badge.toUpperCase()}`); // 'SIGNED', 'UNSIGNED', 'INVALID'
-    console.log(`Generator: ${report.activeManifest?.claimGenerator}`);
-    console.log(`Signer:    ${report.activeManifest?.signature?.issuer}`);
-    console.log(`Core Time: ${(report.coreSeconds * 1000).toFixed(2)} ms`);
+    console.log(`Generator: ${report.primaryClaimGenerator}`);
+    console.log(`Signer:    ${report.primarySignerIssuer}`);
+    console.log(`Core Time: ${((report.coreSeconds ?? 0) * 1000).toFixed(2)} ms`);
   } else {
     console.log('No C2PA Content Credentials found.');
   }
 } finally {
-  validator.dispose();
+  validator.close();
 }
 ```
 
-Run TypeScript and WebAssembly tests:
-```bash
-make wasm-test
-```
+Run tests: `make wasm-test`. Full guide: [wasm/README.md](wasm/README.md).
 
 ---
 
-### Step 6: Command-Line Interface (CLI)
+## Command-Line Interfaces (CLI)
 
-Each language provides a standalone command-line validator and signer implementing standard exit codes (`0=Signed`, `1=Unsigned`, `2=Invalid`):
+Each native binding provides a command-line validator and signer implementing standard exit codes (`0=Signed`, `1=Unsigned`, `2=Invalid`):
 
 ```bash
 # Generate a local C2PA test PKI (Go CLI):
@@ -275,30 +257,27 @@ credentio validate photo.jpg [--json]
 cd swift && swift run credentio-cli validate ../photo.jpg [--json]
 ```
 
-See the [CLI Tutorial](https://ghchinoy.github.io/credentio-contributions/cli/) for a complete hands-on guide.
+For an interactive terminal UI and Homebrew-installable binary (`brew install ghchinoy/tap/credentialctl`), see [credentialctl](https://github.com/ghchinoy/credentialctl). See the [CLI Tutorial](https://ghchinoy.github.io/credentio-contributions/cli/) for full execution patterns.
 
 ---
 
 ## Distribution Status
 
-Pre-compiled binary releases and source packages are distributed across multiple package ecosystems:
+Pre-compiled binary releases and source packages are distributed across multiple ecosystems:
 
-- **WebAssembly/TypeScript (@ghchinoy/credentio-wasm):** Pre-compiled single-threaded WebAssembly package and binaries attached to GitHub Releases (`ghchinoy-credentio-wasm-0.3.0.tgz`, `credentio.wasm`, `credentio.js`). npm registry publication will follow upstream coordination.
-- **Swift (CredentioKit):** Swift Package Manager remote binary package linking pre-compiled `CredentioC.xcframework` (macOS arm64 prebuilt today; iOS and universal binaries build from source).
-- **Python (credentio):** Pre-compiled binary wheels attached to GitHub Releases (macOS arm64 and Linux x86_64). PyPI registry publication is coming soon.
+- **WebAssembly/TypeScript (`@ghchinoy/credentio-wasm`):** Pre-compiled single-threaded WebAssembly package and binaries attached to GitHub Releases (`ghchinoy-credentio-wasm-0.3.0.tgz`, `credentio.wasm`, `credentio.js`). npm registry publication will follow upstream coordination.
+- **Swift (`CredentioKit`):** Swift Package Manager remote binary package linking pre-compiled `CredentioC.xcframework` (macOS arm64 prebuilt today; iOS and universal binaries build from source).
+- **Python (`credentio`):** Pre-compiled binary wheels attached to GitHub Releases (macOS arm64 and Linux x86_64). PyPI registry publication is coming soon.
 - **Go:** Standard Go module with automated prebuilt library download via `make fetch-lib` (macOS arm64 and Linux x86_64) or direct compilation from source.
 
 ---
 
 ## Documentation Portal
 
-This project includes an interactive [Astro Starlight](https://starlight.astro.build/) documentation site:
-
-```bash
-make docs-serve
-```
+This project includes an interactive [Astro Starlight](https://starlight.astro.build/) documentation site (`make docs-serve`):
 
 - [Live Web Validator](https://credentio-validator.web.app/): Standalone in-browser C2PA validator app powered by `@ghchinoy/credentio-wasm`.
+- [Changelog](CHANGELOG.md): Release history from `v0.1.0` through `v0.3.0` (`make changelog` previews unreleased commits).
 - [Developer Guide](docs/developers_guide.md): Comprehensive guide to the C-ABI bridge, XCFramework build, and architecture.
 - [ADR-0001: Shared C-ABI Strategy](docs/adr/0001-shared-c-abi-bindings.md): Architectural decision record for multi-language FFI.
 - [ADR-0002: WebAssembly / Emscripten Bindings](docs/adr/0002-webassembly-emscripten-bindings.md): Architectural decision record for browser and Node.js WebAssembly compilation.

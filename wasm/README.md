@@ -33,8 +33,8 @@ This package brings the high-performance C++20 C2PA validation and signing engin
 - **In-Process Validation & Signing**: Verify existing manifests with `CredentioValidator` or embed and sign new C2PA manifests client-side with `CredentioSigner`.
 - **Isomorphic and Universal**: Operates seamlessly in browser client apps, server-side Node.js pipelines, and edge compute workers without platform-specific dependencies.
 - **Strict Cross-Language Schema Parity**: Data models (`ProvenanceReport`, `Manifest`, `Assertion`, `ValidationStatus`) strictly mirror the Python (`credentio`), Go (`credentio-contributions/go`), and Swift (`CredentioKit`) language bindings.
-- **C2PA Schema Resilience**: Accommodates C2PA v1 (`claim`) and v2 (`claim.v2`) schemas, dictionary and array manifest representations, X.509 certificate chains, and generator version deduplication.
-- **Built-in MIME Sniffing**: Automatically identifies media containers (JPEG, PNG, GIF, WebP, AVIF, HEIC, MP4, MP3, FLAC, WAV, PDF) from binary magic bytes.
+- **C2PA Schema & PQC Resilience**: Accommodates C2PA v1 (`claim`) and v2 (`claim.v2`, including `2.5.0` experimental manifests), post-quantum `ML-DSA-44/65/87` COSE signature verification, X.509 certificate chains, and generator version deduplication.
+- **Built-in MIME Sniffing**: Automatically identifies media and document containers (JPEG, PNG, GIF, TIFF/DNG, WebP, AVIF, HEIC, MP4, MOV, MP3, FLAC, WAV, PDF, and OOXML `.docx`/`.pptx`/`.xlsx`) via upstream `CreateCoreMediaTypeAssessor()`.
 - **Explicit Resource Management**: Implements `[Symbol.dispose]()` for modern TypeScript `using` declarations.
 
 ---
@@ -195,6 +195,24 @@ class CredentioValidator implements Disposable {
 | `skipTrustChecks` | `boolean` | Skip root certificate anchor checks (defaults to `true` for testing). |
 | `locateFile` | `(path: string, prefix: string) => string` | Custom hook to resolve path to `credentio.wasm`. |
 | `wasmBinary` | `Uint8Array \| ArrayBuffer` | Pre-fetched WebAssembly binary buffer. |
+
+### High-Level Signing API (`CredentioSigner`)
+
+```typescript
+class CredentioSigner implements Disposable {
+  /** Creates and initializes a new signer instance with EC P-256 PEM credentials. */
+  static create(options: SignerOptions): Promise<CredentioSigner>;
+
+  /** Embeds and signs a C2PA manifest in memory, returning signed bytes and core timing. */
+  signBytes(data: Uint8Array | ArrayBuffer, options?: SignOptions): Promise<SignResult>;
+
+  /** Releases WebAssembly heap memory and native signer handles. */
+  close(): void;
+
+  /** Explicit resource management hook. */
+  [Symbol.dispose](): void;
+}
+```
 
 ---
 

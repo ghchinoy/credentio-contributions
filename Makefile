@@ -1,4 +1,4 @@
-.PHONY: help build-lib build-swift build-wasm fetch-lib check-drift analyze-drift python-install python-test go-test swift-test wasm-install wasm-build wasm-test test docs-install docs-serve docs-build clean
+.PHONY: help build-lib build-swift build-wasm fetch-lib check-drift analyze-drift changelog python-install python-test go-test swift-test wasm-install wasm-build wasm-test test docs-install docs-serve docs-build clean
 
 help: ## Show this help message
 	@echo "Usage: make [target]"
@@ -29,6 +29,9 @@ check-drift: ## Check if upstream Google Credentio has drifted from .credentio-p
 analyze-drift: ## Analyze upstream Google Credentio drift, pending Gerrit CLs, and C-ABI impact
 	@echo "Analyzing upstream Credentio drift and pending Gerrit CLs..."
 	./scripts/analyze-credentio-upstream.sh --include-pending
+
+changelog: ## Preview Keep a Changelog entries since the latest v* tag
+	./scripts/generate-changelog.sh
 
 python-install: ## Install Python credentio package in editable mode
 	@echo "Installing Python package..."

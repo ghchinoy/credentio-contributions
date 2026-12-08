@@ -63,13 +63,22 @@ bazel test ...
 To insulate Python, Go, Swift, and WebAssembly from C++20 standard library templates, Protocol Buffers, and Abseil data structures, a unified `extern "C"` wrapper is implemented in `native/credentio_c.h` and `native/credentio_c.cc`.
 
 ### Functions Exported:
-- `cr_validator_create(claim_pem, tsa_pem, skip_trust)`: Initializes an `AssetValidatorImpl` instance with `DefaultCryptoReadHandler`.
-- `cr_validator_free(v)`: Releases native validator resources.
-- `cr_validate_file(v, path, media_type, out_status)`: Validates a file on disk using `riegeli::CFileReader` and formats results as crJSON. If `media_type` is NULL or empty, leading bytes are sniffed automatically before falling back to filename extension.
-- `cr_validate_bytes(v, bytes, count, media_type, out_status)`: Validates in-memory data using `riegeli::StringReader` and formats results as crJSON with automatic byte-header sniffing.
-- `cr_last_error(v)`: Returns the most recent error message string.
-- `cr_last_internal_seconds(v)`: Returns sub-millisecond core engine validation duration (measured using `std::chrono::high_resolution_clock`).
-- `cr_string_free(str)`: Frees malloc'd crJSON strings.
+- **Validation:**
+  - `cr_validator_create(claim_pem, tsa_pem, skip_trust)`: Initializes an `AssetValidatorImpl` instance with `DefaultCryptoReadHandler`.
+  - `cr_validator_free(v)`: Releases native validator resources.
+  - `cr_validate_file(v, path, media_type, out_status)`: Validates a file on disk using `riegeli::CFileReader` and formats results as crJSON. If `media_type` is NULL or empty, media type is detected via `CreateCoreMediaTypeAssessor()` before falling back to filename extension.
+  - `cr_validate_bytes(v, bytes, count, media_type, out_status)`: Validates in-memory data using `riegeli::StringReader` and formats results as crJSON with automatic format assessment.
+  - `cr_last_error(v)`: Returns the most recent validator error message string.
+  - `cr_last_internal_seconds(v)`: Returns sub-millisecond core engine validation duration (measured using `std::chrono::high_resolution_clock`).
+- **Signing:**
+  - `cr_signer_create(key_pem, cert_pem, tsa_key_pem, tsa_cert_pem, gen_name, gen_ver)`: Initializes a C2PA signer with local EC P-256 claim signing and optional RFC 3161 TSA credentials.
+  - `cr_signer_free(s)`: Releases native signer resources.
+  - `cr_sign_file(s, input_path, output_path, media_type, digital_source_type, custom_assertions_json)`: Embeds and signs a C2PA manifest into a file on disk.
+  - `cr_sign_bytes(s, bytes, count, media_type, digital_source_type, custom_assertions_json, out_size, out_status)`: Embeds and signs a C2PA manifest in memory, returning a malloc-allocated byte buffer.
+  - `cr_signer_last_error(s)` and `cr_signer_last_internal_seconds(s)`: Returns the latest signer error string and core signing duration.
+- **Memory & Metadata:**
+  - `cr_string_free(str)` and `cr_bytes_free(bytes)`: Frees malloc-allocated crJSON strings and signed asset buffers.
+  - `cr_version()`: Returns the C-ABI library version string (e.g., `"0.3.0-credentio-c"`).
 
 ### Container Sniffing & MIME Resolution:
 To prevent validation failures caused by misnamed files (such as MPEG/ID3 audio streams saved with `.wav` extensions) and to support in-memory OOXML byte buffers without filename hints, `native/credentio_c.cc` delegates byte sniffing to upstream `credentio::CreateCoreMediaTypeAssessor()` (see [ADR-0003](adr/0003-core-media-type-assessor.md)):
