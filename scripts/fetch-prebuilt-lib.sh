@@ -59,26 +59,68 @@ case "${OS}" in
     ;;
 esac
 
+# Verify prebuilt platform availability (releases publish linux-amd64 and darwin-arm64).
+case "${PLATFORM}" in
+  linux-amd64|darwin-arm64)
+    ;;
+  *)
+    echo "ERROR: No prebuilt libcredentio_c release asset is published for ${PLATFORM} (v${VERSION})." >&2
+    echo "Supported prebuilt platforms: linux-amd64, darwin-arm64." >&2
+    echo "Build from source with: ./scripts/build-shared-lib.sh" >&2
+    echo "or set CREDENTIO_LIB_PATH to a locally compiled libcredentio_c.${EXT}." >&2
+    exit 1
+    ;;
+esac
+
 TARGET_LIB="libcredentio_c.${EXT}"
-DOWNLOAD_URL="${BASE_URL}/libcredentio_c-${PLATFORM}.${EXT}"
+ASSET_NAME="libcredentio_c-${PLATFORM}.${EXT}"
+DOWNLOAD_URL="${BASE_URL}/${ASSET_NAME}"
 
 echo "=== Fetching prebuilt ${TARGET_LIB} for ${PLATFORM} (v${VERSION}) ==="
 echo "Downloading from: ${DOWNLOAD_URL}"
 
-TMP_FILE="$(mktemp /tmp/credentio-lib.XXXXXX)"
-trap 'rm -f "${TMP_FILE}"' EXIT
+TMP_BASE="${TMPDIR:-/tmp}"
+mkdir -p "${TMP_BASE}"
+TMP_FILE="$(mktemp "${TMP_BASE%/}/credentio-lib.XXXXXX")"
+TMP_SHA="$(mktemp "${TMP_BASE%/}/credentio-lib-sha.XXXXXX")"
+trap 'rm -f "${TMP_FILE}" "${TMP_SHA}"' EXIT
 
-if curl -fL --progress-bar -o "${TMP_FILE}" "${DOWNLOAD_URL}"; then
-  echo "==> Download completed successfully."
-else
-  # Fallback to direct name if platform-specific asset name not found
-  FALLBACK_URL="${BASE_URL}/${TARGET_LIB}"
-  echo "==> Trying release asset fallback: ${FALLBACK_URL}"
-  if ! curl -fL --progress-bar -o "${TMP_FILE}" "${FALLBACK_URL}"; then
-    echo "ERROR: Failed to download prebuilt binary from release v${VERSION}." >&2
-    echo "Make sure release v${VERSION} exists at https://github.com/${REPO}/releases" >&2
-    exit 1
+if ! curl -fL --progress-bar -o "${TMP_FILE}" "${DOWNLOAD_URL}"; then
+  echo "ERROR: Failed to download ${ASSET_NAME} from release v${VERSION}." >&2
+  echo "Check available assets at: https://github.com/${REPO}/releases/tag/v${VERSION}" >&2
+  exit 1
+fi
+echo "==> Download completed successfully."
+
+# Optional SHA-256 verification: honor CREDENTIO_LIB_SHA256 if set, or verify against
+# the companion .sha256 release asset when published.
+EXPECTED_SHA="${CREDENTIO_LIB_SHA256:-}"
+if [[ -z "${EXPECTED_SHA}" ]]; then
+  if curl -fsSL -o "${TMP_SHA}" "${DOWNLOAD_URL}.sha256" 2>/dev/null; then
+    EXPECTED_SHA="$(awk '{print $1}' "${TMP_SHA}")"
   fi
+fi
+
+if [[ -n "${EXPECTED_SHA}" ]]; then
+  if command -v sha256sum >/dev/null 2>&1; then
+    ACTUAL_SHA="$(sha256sum "${TMP_FILE}" | awk '{print $1}')"
+  elif command -v shasum >/dev/null 2>&1; then
+    ACTUAL_SHA="$(shasum -a 256 "${TMP_FILE}" | awk '{print $1}')"
+  else
+    echo "WARNING: Neither sha256sum nor shasum found; skipping SHA-256 verification." >&2
+    ACTUAL_SHA=""
+  fi
+  if [[ -n "${ACTUAL_SHA}" ]]; then
+    if [[ "${ACTUAL_SHA}" != "${EXPECTED_SHA}" ]]; then
+      echo "ERROR: SHA-256 mismatch for ${ASSET_NAME}!" >&2
+      echo "  Expected: ${EXPECTED_SHA}" >&2
+      echo "  Actual:   ${ACTUAL_SHA}" >&2
+      exit 1
+    fi
+    echo "==> SHA-256 verified: ${ACTUAL_SHA}"
+  fi
+else
+  echo "==> Note: No .sha256 asset published for v${VERSION}; set CREDENTIO_LIB_SHA256 to enforce checksum verification."
 fi
 
 # Stage into go/ and python/ directories

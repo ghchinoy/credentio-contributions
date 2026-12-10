@@ -142,18 +142,22 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           mkdir -p release-libs
-          if [ -f "go/lib/${{ matrix.lib_name }}" ]; then
-            cp "go/lib/${{ matrix.lib_name }}" "release-libs/libcredentio_c-${{ matrix.platform_tag }}.${{ matrix.ext }}"
+          ASSET_NAME="libcredentio_c-${{ matrix.platform_tag }}.${{ matrix.ext }}"
+          if [ ! -f "go/lib/${{ matrix.lib_name }}" ]; then
+            echo "ERROR: Expected native library go/lib/${{ matrix.lib_name }} not found!" >&2
+            exit 1
           fi
+          cp "go/lib/${{ matrix.lib_name }}" "release-libs/${ASSET_NAME}"
+          (cd release-libs && shasum -a 256 "${ASSET_NAME}" > "${ASSET_NAME}.sha256")
 
       - name: Build wheels via cibuildwheel
-        uses: pypa/cibuildwheel@v2.21.3
+        uses: pypa/cibuildwheel@v4.4.0
         with:
           package-dir: python
           output-dir: wheelhouse
         env:
           CIBW_ARCHS: ${{ matrix.cibw_archs }}
-          CIBW_BUILD: "cp39-* cp310-* cp311-* cp312-*"
+          CIBW_BUILD: "cp39-* cp310-* cp311-* cp312-* cp313-* cp314-*"
           CIBW_SKIP: "*-musllinux_*"
           CIBW_MANYLINUX_X86_64_IMAGE: manylinux_2_28
           CIBW_BEFORE_ALL_LINUX: >
@@ -172,13 +176,19 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           mkdir -p release-libs
-          if [ -f "go/lib/libcredentio_c.so" ]; then
-            cp "go/lib/libcredentio_c.so" "release-libs/libcredentio_c-linux-amd64.so"
+          ASSET_NAME="libcredentio_c-${{ matrix.platform_tag }}.${{ matrix.ext }}"
+          if [ -f "go/lib/${{ matrix.lib_name }}" ]; then
+            cp "go/lib/${{ matrix.lib_name }}" "release-libs/${ASSET_NAME}"
           fi
-          if [ ! -f "release-libs/libcredentio_c-linux-amd64.so" ] && ls wheelhouse/*.whl 1>/dev/null 2>&1; then
-            python -m zipfile -e $(ls wheelhouse/*.whl | head -1) /tmp/whl-extract
-            find /tmp/whl-extract -name "libcredentio_c*.so*" -exec cp {} release-libs/libcredentio_c-linux-amd64.so \;
+          if [ ! -f "release-libs/${ASSET_NAME}" ] && ls wheelhouse/*.whl 1>/dev/null 2>&1; then
+            python -m zipfile -e "$(ls wheelhouse/*.whl | head -1)" /tmp/whl-extract
+            find /tmp/whl-extract -name "libcredentio_c*.so*" -exec cp {} "release-libs/${ASSET_NAME}" \;
           fi
+          if [ ! -f "release-libs/${ASSET_NAME}" ]; then
+            echo "ERROR: Expected native library release-libs/${ASSET_NAME} not found!" >&2
+            exit 1
+          fi
+          (cd release-libs && sha256sum "${ASSET_NAME}" > "${ASSET_NAME}.sha256")
 
       - name: Upload Native Libs
         uses: actions/upload-artifact@v4
@@ -265,8 +275,14 @@ jobs:
         run: |
           mkdir -p dist-release
           find artifacts/ -type f -exec cp {} dist-release/ \;
+          (
+            cd dist-release
+            LC_ALL=C find . -maxdepth 1 -type f ! -name '*.sha256' ! -name 'SHA256SUMS' -printf '%f\n' | sort | xargs sha256sum > SHA256SUMS
+          )
           echo "=== Release Assets Gathered ==="
           ls -lh dist-release/
+          echo "=== SHA256SUMS ==="
+          cat dist-release/SHA256SUMS
 
       - name: Determine Pre-release Status
         id: prerelease_check
