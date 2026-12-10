@@ -9,14 +9,14 @@ Choose either prebuilt GitHub Release binaries for immediate setup or compile na
 
 ## Option A: Use Prebuilt Binaries (Recommended)
 
-Pre-compiled release binaries for **macOS (arm64)**, **Linux (x86_64)**, and **WebAssembly** are published on [GitHub Releases (`v0.3.0`)](https://github.com/ghchinoy/credentio-contributions/releases/tag/v0.3.0):
+Pre-compiled release binaries for **macOS (arm64)**, **Linux (x86_64)**, and **WebAssembly** are published on [GitHub Releases (`v0.3.1`)](https://github.com/ghchinoy/credentio-contributions/releases/tag/v0.3.1):
 
 | Language | Install / Fetch |
 | :--- | :--- |
-| **Python** | `pip install https://github.com/ghchinoy/credentio-contributions/releases/download/v0.3.0/credentio-0.3.0-cp311-cp311-macosx_11_0_arm64.whl` |
-| **Go** | `go get github.com/ghchinoy/credentio-contributions/go@v0.3.0` then `make fetch-lib` |
-| **Swift** | Add `.package(url: "https://github.com/ghchinoy/credentio-contributions.git", from: "0.3.0")` to `Package.swift` |
-| **WebAssembly / TS** | `npm install https://github.com/ghchinoy/credentio-contributions/releases/download/v0.3.0/ghchinoy-credentio-wasm-0.3.0.tgz` |
+| **Python** | `pip install https://github.com/ghchinoy/credentio-contributions/releases/download/v0.3.1/credentio-0.3.1-cp311-cp311-macosx_11_0_arm64.whl` |
+| **Go** | `go get github.com/ghchinoy/credentio-contributions/go@v0.3.1` then `make fetch-lib` |
+| **Swift** | Add `.package(url: "https://github.com/ghchinoy/credentio-contributions.git", from: "0.3.1")` to `Package.swift` |
+| **WebAssembly / TS** | `npm install https://github.com/ghchinoy/credentio-contributions/releases/download/v0.3.1/ghchinoy-credentio-wasm-0.3.1.tgz` |
 
 ---
 
@@ -152,7 +152,7 @@ if report.hasCredentials {
 
 ### WebAssembly & TypeScript (`@ghchinoy/credentio-wasm`)
 
-Install `@ghchinoy/credentio-wasm` from the `v0.3.0` release tarball and run in browsers, workers, or Node.js:
+Install `@ghchinoy/credentio-wasm` from the `v0.3.1` release tarball and run in browsers, workers, or Node.js:
 
 ```typescript
 import { CredentioValidator } from '@ghchinoy/credentio-wasm';

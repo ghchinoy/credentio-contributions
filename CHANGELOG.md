@@ -8,14 +8,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-10
+
 ### Added
 - `CHANGELOG.md` and `make changelog` (`scripts/generate-changelog.sh`) for generating Keep a Changelog release sections from git history.
+- **Python 3.13 & 3.14 Wheels and Release Checksums (#15):** Upgraded `.github/workflows/release.yml` to `pypa/cibuildwheel@v4.4.0` building `cp39` through `cp314` wheels on Linux and macOS, published `.sha256` sidecars for `libcredentio_c`, and emitted a consolidated `SHA256SUMS` file on every release.
+- **Tri-Tier `c2pa-inspector` Agent Plugin (`v1.2.0`, #14):** Added `credentialctl` CLI Tier-1 support (including `--claim-signer-trust` and `--tsa-trust` forwarding on `credentialctl v0.3.1+`), zero-dependency Python stdlib `ctypes` Tier-2 `libcredentio_c` loading, `--engine` and `--require-native` flags, format-scoped `UNVERIFIED` fallback, and a 14-test stdlib `unittest` suite (`test_inspect_c2pa.py`).
 
 ### Changed
 - Restructured `README.md` and `docs-site/src/content/docs/getting-started.md` to separate prebuilt installation from source compilation and present Python, Go, Swift, and WebAssembly as language options rather than sequential steps.
 - Updated `docs/developers_guide.md`, `docs-site/src/content/docs/architecture.md`, and all four language READMEs (`python/README.md`, `go/README.md`, `swift/README.md`, `wasm/README.md`) to reflect `v0.3.0` signing APIs, `CreateCoreMediaTypeAssessor()`, OOXML, and post-quantum `ML-DSA` support.
+- Hardened `scripts/fetch-prebuilt-lib.sh` and `plugins/c2pa-inspector/skills/c2pa-inspect/scripts/fetch_native_lib.sh` with explicit `linux-amd64` / `darwin-arm64` platform guards, removal of legacy bare-filename fallback, and automatic `.sha256` / `CREDENTIO_LIB_SHA256` verification.
 
 ### Fixed
+- **Validation Error Propagation Across All Five Bindings (#13):** Fixed unreachable non-OK `CR_STATUS_*` error handling when native `cr_validate_file` / `cr_validate_bytes` returns `NULL` with `CR_STATUS_IO_ERROR`, `CR_STATUS_INTERNAL_ERROR`, `CR_STATUS_INVALID_ARGUMENT`, or `CR_STATUS_UNSUPPORTED_FORMAT` across Go, Python, Swift, WebAssembly, and `c2pa-inspector`, and mapped `absl::StatusCode` via `MapValidationStatusToCode()` in `native/credentio_c.cc`.
+- Excluded human `digitalCapture` assets from `ai_attributed` and `--filter ai-only` in `c2pa-inspector`, deduplicated repeated `claim_generator_info` version tokens, and parsed nested `validationResults.activeManifest` blocks.
 - Corrected the WebAssembly cleanup call in `README.md` from `validator.dispose()` to `validator.close()`.
 
 ## [0.3.0] - 2026-12-07
@@ -109,7 +116,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Added
 - Initial release of shared C-ABI (`native/credentio_c.{h,cc}`) and native Python (`cffi`), Go (`cgo`), and Swift (`CredentioKit`) bindings with prebuilt GitHub Release distribution ([ADR-0001](docs/adr/0001-shared-c-abi-bindings.md)).
 
-[Unreleased]: https://github.com/ghchinoy/credentio-contributions/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/ghchinoy/credentio-contributions/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/ghchinoy/credentio-contributions/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/ghchinoy/credentio-contributions/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/ghchinoy/credentio-contributions/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/ghchinoy/credentio-contributions/compare/v0.2.0...v0.2.1

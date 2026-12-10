@@ -26,7 +26,7 @@ Add `CredentioKit` to your dependencies in `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/ghchinoy/credentio-contributions.git", from: "0.3.0")
+    .package(url: "https://github.com/ghchinoy/credentio-contributions.git", from: "0.3.1")
 ],
 targets: [
     .target(
@@ -85,7 +85,7 @@ let signer = try CredentioSigner(
     claimSignerKeyPEM: keyPEM,
     claimSignerCertPEM: certPEM,
     generatorName: "MyMacApp",
-    generatorVersion: "0.3.0"
+    generatorVersion: "0.3.1"
 )
 let signRes = try await signer.sign(
     inputURL: URL(fileURLWithPath: "input.png"),

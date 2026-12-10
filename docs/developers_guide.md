@@ -78,7 +78,7 @@ To insulate Python, Go, Swift, and WebAssembly from C++20 standard library templ
   - `cr_signer_last_error(s)` and `cr_signer_last_internal_seconds(s)`: Returns the latest signer error string and core signing duration.
 - **Memory & Metadata:**
   - `cr_string_free(str)` and `cr_bytes_free(bytes)`: Frees malloc-allocated crJSON strings and signed asset buffers.
-  - `cr_version()`: Returns the C-ABI library version string (e.g., `"0.3.0-credentio-c"`).
+  - `cr_version()`: Returns the C-ABI library version string (e.g., `"0.3.1-credentio-c"`).
 
 ### Container Sniffing & MIME Resolution:
 To prevent validation failures caused by misnamed files (such as MPEG/ID3 audio streams saved with `.wav` extensions) and to support in-memory OOXML byte buffers without filename hints, `native/credentio_c.cc` delegates byte sniffing to upstream `credentio::CreateCoreMediaTypeAssessor()` (see [ADR-0003](adr/0003-core-media-type-assessor.md)):

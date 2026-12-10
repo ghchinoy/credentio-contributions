@@ -12,7 +12,7 @@ Requires **Go 1.22+** with `CGO_ENABLED=1` and a C toolchain (Clang or GCC).
 
 1. Add the Go module dependency:
    ```bash
-   go get github.com/ghchinoy/credentio-contributions/go@v0.3.0
+   go get github.com/ghchinoy/credentio-contributions/go@v0.3.1
    ```
 2. Stage the prebuilt `libcredentio_c` shared library (macOS arm64 / Linux x86_64) or compile from source:
    ```bash
@@ -66,7 +66,7 @@ signer, err := credentio.NewSigner(
 	pki.ClaimSignerKeyPEM,
 	pki.ClaimSignerCertPEM,
 	credentio.WithTSACredentials(pki.TSAKeyPEM, pki.TSACertPEM),
-	credentio.WithGeneratorInfo("MyGoService", "0.3.0"),
+	credentio.WithGeneratorInfo("MyGoService", "0.3.1"),
 )
 if err != nil {
 	log.Fatal(err)

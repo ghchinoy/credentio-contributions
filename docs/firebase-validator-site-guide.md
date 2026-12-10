@@ -46,7 +46,7 @@ This document outlines the scaffolding, architecture, and deployment procedures 
     "preview": "vite preview"
   },
   "dependencies": {
-    "@ghchinoy/credentio-wasm": "^0.3.0"
+    "@ghchinoy/credentio-wasm": "^0.3.1"
   },
   "devDependencies": {
     "typescript": "^5.7.0",

@@ -100,7 +100,7 @@ make test          # Run Python, Go, Swift, and WASM test suites
 # Refresh local prebuilt Swift XCFramework and WASM binaries from a GitHub Release (without a full Bazel build):
 # Note: swift/Package.swift prioritizes a local swift/CredentioC.xcframework directory if present on disk.
 # If swift/CredentioC.xcframework is stale (e.g. from an older release), remove it or unpack the latest release zip:
-gh release download v0.3.0 -p 'CredentioC.xcframework.zip' -p 'credentio.wasm' -p 'credentio.js' -D /tmp --clobber
+gh release download v0.3.1 -p 'CredentioC.xcframework.zip' -p 'credentio.wasm' -p 'credentio.js' -D /tmp --clobber
 rm -rf swift/CredentioC.xcframework && unzip -q /tmp/CredentioC.xcframework.zip -d swift/
 cp /tmp/credentio.wasm /tmp/credentio.js wasm/lib/ && cp /tmp/credentio.wasm /tmp/credentio.js wasm/dist/
 

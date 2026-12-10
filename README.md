@@ -43,14 +43,14 @@ This repository provides language bindings built on a unified C-ABI bridge (`lib
 
 ### Option A: Use Prebuilt Binaries (Recommended)
 
-Pre-compiled release binaries for **macOS (arm64)**, **Linux (x86_64)**, and **WebAssembly** are attached to [GitHub Releases (`v0.3.0`)](https://github.com/ghchinoy/credentio-contributions/releases/tag/v0.3.0). Pick your language and install directly without compiling C++:
+Pre-compiled release binaries for **macOS (arm64)**, **Linux (x86_64)**, and **WebAssembly** are attached to [GitHub Releases (`v0.3.1`)](https://github.com/ghchinoy/credentio-contributions/releases/tag/v0.3.1). Pick your language and install directly without compiling C++:
 
 | Language | Install / Fetch Command | Detailed Guide |
 | :--- | :--- | :--- |
-| **Python** | `pip install https://github.com/ghchinoy/credentio-contributions/releases/download/v0.3.0/credentio-0.3.0-cp311-cp311-macosx_11_0_arm64.whl` | [python/README.md](python/README.md) |
-| **Go** | `go get github.com/ghchinoy/credentio-contributions/go@v0.3.0` then `make fetch-lib` | [go/README.md](go/README.md) |
-| **Swift** | Add `.package(url: "https://github.com/ghchinoy/credentio-contributions.git", from: "0.3.0")` to `Package.swift` | [swift/README.md](swift/README.md) |
-| **WebAssembly / TS** | `npm install https://github.com/ghchinoy/credentio-contributions/releases/download/v0.3.0/ghchinoy-credentio-wasm-0.3.0.tgz` | [wasm/README.md](wasm/README.md) |
+| **Python** | `pip install https://github.com/ghchinoy/credentio-contributions/releases/download/v0.3.1/credentio-0.3.1-cp311-cp311-macosx_11_0_arm64.whl` | [python/README.md](python/README.md) |
+| **Go** | `go get github.com/ghchinoy/credentio-contributions/go@v0.3.1` then `make fetch-lib` | [go/README.md](go/README.md) |
+| **Swift** | Add `.package(url: "https://github.com/ghchinoy/credentio-contributions.git", from: "0.3.1")` to `Package.swift` | [swift/README.md](swift/README.md) |
+| **WebAssembly / TS** | `npm install https://github.com/ghchinoy/credentio-contributions/releases/download/v0.3.1/ghchinoy-credentio-wasm-0.3.1.tgz` | [wasm/README.md](wasm/README.md) |
 
 ### Option B: Build Native Libraries from Source
 
@@ -265,9 +265,9 @@ For an interactive terminal UI and Homebrew-installable binary (`brew install gh
 
 Pre-compiled binary releases and source packages are distributed across multiple ecosystems:
 
-- **WebAssembly/TypeScript (`@ghchinoy/credentio-wasm`):** Pre-compiled single-threaded WebAssembly package and binaries attached to GitHub Releases (`ghchinoy-credentio-wasm-0.3.0.tgz`, `credentio.wasm`, `credentio.js`). npm registry publication will follow upstream coordination.
+- **WebAssembly/TypeScript (`@ghchinoy/credentio-wasm`):** Pre-compiled single-threaded WebAssembly package and binaries attached to GitHub Releases (`ghchinoy-credentio-wasm-0.3.1.tgz`, `credentio.wasm`, `credentio.js`). npm registry publication will follow upstream coordination.
 - **Swift (`CredentioKit`):** Swift Package Manager remote binary package linking pre-compiled `CredentioC.xcframework` (macOS arm64 prebuilt today; iOS and universal binaries build from source).
-- **Python (`credentio`):** Pre-compiled binary wheels attached to GitHub Releases (macOS arm64 and Linux x86_64). PyPI registry publication is coming soon.
+- **Python (`credentio`):** Pre-compiled binary wheels attached to GitHub Releases (macOS arm64 and Linux x86_64, Python 3.9 through 3.14). PyPI registry publication is coming soon.
 - **Go:** Standard Go module with automated prebuilt library download via `make fetch-lib` (macOS arm64 and Linux x86_64) or direct compilation from source.
 
 ---
@@ -277,7 +277,7 @@ Pre-compiled binary releases and source packages are distributed across multiple
 This project includes an interactive [Astro Starlight](https://starlight.astro.build/) documentation site (`make docs-serve`):
 
 - [Live Web Validator](https://credentio-validator.web.app/): Standalone in-browser C2PA validator app powered by `@ghchinoy/credentio-wasm`.
-- [Changelog](CHANGELOG.md): Release history from `v0.1.0` through `v0.3.0` (`make changelog` previews unreleased commits).
+- [Changelog](CHANGELOG.md): Release history from `v0.1.0` through `v0.3.1` (`make changelog` previews unreleased commits).
 - [Developer Guide](docs/developers_guide.md): Comprehensive guide to the C-ABI bridge, XCFramework build, and architecture.
 - [ADR-0001: Shared C-ABI Strategy](docs/adr/0001-shared-c-abi-bindings.md): Architectural decision record for multi-language FFI.
 - [ADR-0002: WebAssembly / Emscripten Bindings](docs/adr/0002-webassembly-emscripten-bindings.md): Architectural decision record for browser and Node.js WebAssembly compilation.

@@ -95,7 +95,7 @@ Output detail card:
 Path:        /workspace/photo.jpg
 Size:        1.4 MB (1472810 bytes)
 Media Type:  image/jpeg
-Engine:      Google Credentio (C-ABI 0.3.0-credentio-c) (credentio_native_c)
+Engine:      Google Credentio (C-ABI 0.3.1-credentio-c) (credentio_native_c)
 Status:      SIGNED
 Credentials: Present
 Manifest:    urn:uuid:active-manifest-001
@@ -174,7 +174,7 @@ Output JSON structure:
       "byte_size": 204850,
       "media_type": "image/jpeg",
       "engine_id": "credentio_native_c",
-      "engine_name": "Google Credentio (C-ABI 0.3.0-credentio-c)",
+      "engine_name": "Google Credentio (C-ABI 0.3.1-credentio-c)",
       "has_credentials": true,
       "badge": "signed",
       "spec_version": "2.2",
