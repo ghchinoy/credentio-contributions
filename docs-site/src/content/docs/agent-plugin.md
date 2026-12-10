@@ -3,7 +3,7 @@ title: Agent Plugin & Skill (c2pa-inspector)
 description: Audit single media assets, batches, and directories for C2PA Content Credentials and AI provenance using autonomous Agent Plugins.
 ---
 
-An [Agent Plugins v1.0.0](https://github.com/agentplugins/agent-plugins-spec) specification package and [Agent Skill](https://agentskills.io/specification.md) providing autonomous C2PA Content Credentials inspection, verification, and batch auditing capabilities for AI agents and developers.
+An [Agent Plugins v1.0.0](https://github.com/agentplugins/agent-plugins-spec) specification package and [Agent Skill](https://agentskills.io/specification.md) providing autonomous C2PA Content Credentials inspection, verification, and batch auditing for AI agents and developers.
 
 > **Disclaimer:** This project is an open-source community contribution and is not an officially supported Google product.
 
@@ -11,33 +11,35 @@ An [Agent Plugins v1.0.0](https://github.com/agentplugins/agent-plugins-spec) sp
 
 ## Overview
 
-The `c2pa-inspector` plugin enables autonomous coding agents (such as Jetski, Claude Code, Gemini, or Copilot) and command-line developers to inspect media assets (images, videos, audio, and documents) for embedded C2PA provenance metadata. Built on [Google Credentio](https://mediaprovenance.googlesource.com/credentio/) data models and C-ABI wrapper architecture, it audits cryptographic assertions, claim generators, signing certificates, and AI generation or training flags.
+The `c2pa-inspector` plugin (`v1.2.0`) lets autonomous coding agents (such as Jetski, Claude Code, Gemini, or Copilot) and command-line developers inspect media assets (images, videos, audio, and documents) for embedded C2PA provenance metadata. Built on [Google Credentio](https://mediaprovenance.googlesource.com/credentio/) via [`ghchinoy/credentio-contributions`](https://github.com/ghchinoy/credentio-contributions) and [`ghchinoy/credentialctl`](https://github.com/ghchinoy/credentialctl), it audits cryptographic assertions, claim generators, signing certificates, and AI generation or training flags.
 
 ### Key Capabilities
 
 - **Single and Multi-Asset Auditing:** Inspect single files, explicit lists of paths, or entire directory trees recursively.
-- **Dual-Engine Architecture:** Uses native Google Credentio C-ABI via CFFI for full cryptographic trust validation when available, paired with a zero-dependency pure-Python container and JUMBF parser fallback for lightweight sandboxes.
-- **AI Provenance and Training Consent:** Detects generative AI attribution (`trainedAlgorithmicMedia`), generative model prompts, and training or mining restrictions (`c2pa.ai_generative_training`, `cawg.data_mining`).
-- **Structured JSON for Agents:** Emits machine-readable JSON schemas optimized for LLM tool calling and automated evaluation pipelines.
-- **Specification Conformance:** Conforms strictly to the Agent Plugins v1.0.0 Specification and Agent Skills Specification.
+- **Tri-Tier Engine Cascade:** Prefers [`credentialctl`](https://github.com/ghchinoy/credentialctl) on `PATH`, falls back to native `libcredentio_c` loaded via Python stdlib `ctypes` (zero pip dependencies), and finishes with a format-scoped pure-Python heuristic scanner that reports `UNVERIFIED` instead of `SIGNED`.
+- **Fail-Closed Verification Option:** Pass `--require-native` in CI or security gates to exit with code `3` whenever neither `credentialctl` nor `libcredentio_c` is available.
+- **AI Provenance and Training Consent:** Detects generative AI attribution (`trainedAlgorithmicMedia`, `compositeWithTrainedAlgorithmicMedia`), generative model prompts, and training or mining restrictions (`c2pa.ai_generative_training`, `cawg.data_mining`) while excluding human `digitalCapture` from `--filter ai-only`.
+- **Structured JSON for Agents:** Emits machine-readable JSON schemas (`ai_attributed`, `unverified_count`, `summary`, and `assets`) for LLM tool calling and automated evaluation pipelines.
+- **Specification Conformance:** Conforms to the Agent Plugins v1.0.0 Specification and Agent Skills Specification.
 
 ---
 
 ## Directory Structure
 
-The plugin lives under `plugins/c2pa-inspector/` adhering strictly to Agent Plugins v1.0.0 §4.1 package containment:
+The plugin lives under `plugins/c2pa-inspector/` following Agent Plugins v1.0.0 §4.1 package containment:
 
 ```text
 plugins/c2pa-inspector/
-├── plugin.json               # Agent Plugins v1.0.0 package manifest
+├── plugin.json               # Agent Plugins v1.0.0 package manifest (v1.2.0)
 ├── LICENSE                   # Apache 2.0 license
 ├── README.md                 # Plugin overview and usage guide
 └── skills/
     └── c2pa-inspect/         # Core inspection skill
         ├── SKILL.md          # Skill instructions for autonomous agents
         ├── scripts/
-        │   ├── inspect_c2pa.py       # Dual-engine batch inspector and CLI
-        │   └── fetch_native_lib.sh   # Prebuilt libcredentio_c binary fetcher
+        │   ├── inspect_c2pa.py       # Tri-tier batch inspector and CLI
+        │   ├── fetch_native_lib.sh   # Prebuilt libcredentio_c binary fetcher
+        │   └── test_inspect_c2pa.py  # Zero-dependency stdlib unittest suite
         ├── references/
         │   ├── c2pa-spec-guide.md    # C2PA assertions, schemas, and taxonomies
         │   ├── badge-states.md       # Validation criteria and status semantics
@@ -52,36 +54,37 @@ plugins/c2pa-inspector/
 
 ## Agent Discovery and Installation
 
-Autonomous agents discover the skill automatically when working in the repository or through the [Agent Skills CLI](https://agentskills.io):
+Autonomous agents discover the skill automatically inside the repository or through the [Agent Skills CLI](https://agentskills.io):
 
 ### 1. Repository Discovery
-When an agent operates inside `credentio-contributions` or `agent-skills`, the skill is located at:
+Inside `credentio-contributions` or `agent-skills`, the skill lives at:
 `plugins/c2pa-inspector/skills/c2pa-inspect/SKILL.md`
 
-### 2. Marketplace Installation
-The plugin is indexed in the Claude Plugin Marketplace:
+### 2. Native Verification Setup
+Install either `credentialctl` (recommended for validation, signing, and local PKI generation) or the prebuilt `libcredentio_c` shared library (`linux-amd64` and `darwin-arm64`):
 
-```json
-{
-  "name": "c2pa-inspector",
-  "source": "./plugins/c2pa-inspector",
-  "description": "Inspect and audit C2PA Content Credentials, cryptographic signatures, provenance assertions, and AI generation metadata across media assets",
-  "skills": [
-    "./plugins/c2pa-inspector/skills/c2pa-inspect"
-  ]
-}
+```bash
+# Option A: Install credentialctl via Homebrew
+brew install ghchinoy/tap/credentialctl
+
+# Option B: Fetch prebuilt libcredentio_c for stdlib ctypes (zero pip deps)
+./plugins/c2pa-inspector/skills/c2pa-inspect/scripts/fetch_native_lib.sh
 ```
+
+Set `CREDENTIO_LIB_SHA256` to enforce checksum verification, or set `CREDENTIO_LIB_PATH` to point to a locally compiled shared library.
 
 ---
 
 ## Command-Line Usage
 
-The skill provides the `inspect_c2pa.py` script, which can be executed directly by agents or developers.
+Run `inspect_c2pa.py` directly from any shell or agent tool call.
 
 ### 1. Inspect a Single Asset
 
 ```bash
 python3 plugins/c2pa-inspector/skills/c2pa-inspect/scripts/inspect_c2pa.py photo.jpg
+# Refuse unverified heuristic fallback in CI or security checks:
+python3 plugins/c2pa-inspector/skills/c2pa-inspect/scripts/inspect_c2pa.py --require-native photo.jpg
 ```
 
 Output detail card:
@@ -92,7 +95,7 @@ Output detail card:
 Path:        /workspace/photo.jpg
 Size:        1.4 MB (1472810 bytes)
 Media Type:  image/jpeg
-Engine:      Google Credentio (C-ABI) (credentio_native_c)
+Engine:      Google Credentio (C-ABI 0.3.0-credentio-c) (credentio_native_c)
 Status:      SIGNED
 Credentials: Present
 Manifest:    urn:uuid:active-manifest-001
@@ -118,19 +121,20 @@ python3 plugins/c2pa-inspector/skills/c2pa-inspect/scripts/inspect_c2pa.py \
 
 Output:
 ```text
-====================================================================================================
-STATUS     ASSET                      FORMAT         GENERATOR              AI ATTRIBUTION          
-====================================================================================================
-SIGNED     photo1.jpg                 image/jpeg     Credentio C2PA Tool .. Human Capture           
-SIGNED     graphic2.png               image/png      Photoshop 26.1.0       Human Capture           
-SIGNED     video3.mp4                 video/mp4      GenAI Studio 3.0       AI Generated            
-====================================================================================================
+======================================================================================================
+STATUS       ASSET                      FORMAT         GENERATOR              AI ATTRIBUTION          
+======================================================================================================
+SIGNED       photo1.jpg                 image/jpeg     Credentio C2PA Tool .. Human Capture           
+SIGNED       graphic2.png               image/png      Photoshop 26.1.0       Human Capture           
+SIGNED       video3.mp4                 video/mp4      GenAI Studio 3.0       AI Generated            
+======================================================================================================
 Total Scanned: 3
   SIGNED:      3 (100.0%)
+  UNVERIFIED:  0 (0.0%)
   UNSIGNED:    0 (0.0%)
   INVALID:     0 (0.0%)
   AI ATTR:     1 (33.3%)
-====================================================================================================
+======================================================================================================
 ```
 
 ### 3. Recursive Directory Scanning
@@ -159,6 +163,7 @@ Output JSON structure:
     "total_scanned": 12,
     "reported_count": 12,
     "signed_count": 10,
+    "unverified_count": 0,
     "unsigned_count": 2,
     "invalid_count": 0,
     "ai_attributed_count": 4
@@ -169,11 +174,12 @@ Output JSON structure:
       "byte_size": 204850,
       "media_type": "image/jpeg",
       "engine_id": "credentio_native_c",
-      "engine_name": "Google Credentio (C-ABI)",
+      "engine_name": "Google Credentio (C-ABI 0.3.0-credentio-c)",
       "has_credentials": true,
       "badge": "signed",
       "spec_version": "2.2",
       "elapsed_seconds": 0.0034,
+      "ai_attributed": true,
       "active_manifest": {
         "label": "urn:c2pa:manifest",
         "title": "Generated Artwork",
@@ -203,63 +209,67 @@ Output JSON structure:
 
 ### 5. Status and AI Provenance Filtering
 
-Filter results by status or AI attribution flags:
+Filter results by badge state or AI attribution flags:
 
 ```bash
-# Filter only assets with generative AI origin or training opt-outs
+# Filter only assets with generative AI origin or training opt-outs (excludes digitalCapture)
 python3 plugins/c2pa-inspector/skills/c2pa-inspect/scripts/inspect_c2pa.py \
   --dir ./media --recursive --filter ai-only
 
 # Filter only unsigned assets requiring credentials before publication
 python3 plugins/c2pa-inspector/skills/c2pa-inspect/scripts/inspect_c2pa.py \
   --dir ./media --recursive --filter unsigned
+
+# Force a specific engine tier (auto, credentialctl, native, or fallback)
+python3 plugins/c2pa-inspector/skills/c2pa-inspect/scripts/inspect_c2pa.py \
+  --engine native --claim-signer-trust ./anchors/ca.pem photo.jpg
 ```
 
 ---
 
-## Dual-Engine Architecture
+## Tri-Tier Engine Architecture
 
 ```text
-+-------------------------------------------------------------+
-|               Target Media File(s) or Directory             |
-+-------------------------------------------------------------+
-                               |
-               [ Native libcredentio_c Present? ]
-               /                                \
-             Yes                                 No
-            /                                     \
-+-------------------------------+   +-------------------------------+
-| Credentio C-ABI Native Engine |   | Credentio Container Fallback  |
-| - libcredentio_c via CFFI     |   | - Pure Python (zero deps)     |
-| - Complete cryptographic trust|   | - JPEG APP11 JUMBF box parser |
-| - X.509 cert chain validation |   | - PNG caPt/caPI chunk scanner |
-| - Media byte hash verification|   | - MP4/MOV uuid box extractor  |
-| - Sub-millisecond speed       |   | - Manifest claims & AI flags  |
-+-------------------------------+   +-------------------------------+
-            \                                     /
-             +------------------+----------------+
-                                |
-                   [ Unified Provenance Report ]
-                                |
-             +------------------+----------------+
-             |                                   |
-    [ Human Table Output ]              [ Structured JSON ]
++-----------------------------------------------------------------------+
+|                   Target Media File(s) or Directory                   |
++-----------------------------------------------------------------------+
+                                   |
+        +--------------------------+--------------------------+
+        |                          |                          |
+ [Tier 1: credentialctl]   [Tier 2: libcredentio_c]   [Tier 3: Fallback]
+ - credentialctl validate  - Python stdlib ctypes     - Pure Python only
+   --raw (on PATH)         - Zero pip dependencies    - Format-scoped scan
+ - Full C2PA 2.2/2.4/2.5   - Custom trust PEMs        - JPEG APP11, PNG
+   & ML-DSA verification   - Auto-discovers wheels,     caBX/caPt/caPI,
+ - Also unlocks keygen       plugin lib/, Homebrew      RIFF, ISOBMFF,
+   and sign commands       - Surfaces CR_STATUS_*       OOXML ZIP entries
+                           - Sub-5 ms validation      - Reports UNVERIFIED
+        |                          |                          |
+        +--------------------------+--------------------------+
+                                   |
+                      [ Unified Provenance Report ]
+                                   |
+                 +-----------------+-----------------+
+                 |                                   |
+        [ Human Table Output ]              [ Structured JSON ]
 ```
 
-1. **Native Credentio C-ABI Engine (`libcredentio_c` v0.3.0+):**
-   When `libcredentio_c.so` or `libcredentio_c.dylib` is available (via `fetch_native_lib.sh`), the script loads it through CFFI to execute complete cryptographic validation. It evaluates RSA, ECDSA, EdDSA, and post-quantum `ML-DSA-44/65/87` COSE signatures, X.509 certificate chains, RFC 3161 timestamps, C2PA 2.2/2.4/2.5 manifests, and automatic container detection via `CreateCoreMediaTypeAssessor()` (including OOXML `.docx`/`.pptx`/`.xlsx`, PDF, TIFF/DNG, BMFF, RIFF/WAV, and ID3/FLAC) in 3 to 5 milliseconds per file.
-2. **Pure-Python Container Fallback:**
-   When operating in lightweight container environments or agent sandboxes without Bazel or compiled libraries, the script inspects media container boxes directly in pure Python. It identifies JUMBF superboxes, extracts claim generators, assertion counts, digital source types, and training consent markers without failing.
+1. **Tier 1, `credentialctl` CLI (`credentialctl_cli`):**
+   Runs automatically when `credentialctl` is on `PATH` (or set via `CREDENTIALCTL_PATH`) and no custom trust PEM anchors are supplied. Calls `credentialctl validate --raw` for complete cryptographic verification using `ghchinoy/credentio-contributions/go` and `libcredentio_c`.
+2. **Tier 2, Native Credentio C-ABI via stdlib `ctypes` (`credentio_native_c`):**
+   Loads `libcredentio_c.so` or `libcredentio_c.dylib` directly through Python's built-in `ctypes` with zero pip dependencies. Evaluates RSA, ECDSA, EdDSA, and post-quantum `ML-DSA-44/65/87` COSE signatures, X.509 certificate chains, RFC 3161 timestamps, custom PEM trust anchors, and `CreateCoreMediaTypeAssessor()` format detection (OOXML `.docx`/`.pptx`/`.xlsx`, PDF, TIFF/DNG, BMFF, RIFF/WAV, and ID3/FLAC) in 3 to 5 milliseconds per file.
+3. **Tier 3, Pure-Python Container Heuristic Scanner (`credentio_fallback`):**
+   Runs only when neither `credentialctl` nor `libcredentio_c` is available and `--require-native` is not set. Emits a warning to `stderr` and scans format-scoped container structures without validating signatures or byte hashes, reporting matches as **`UNVERIFIED`** rather than `SIGNED`.
 
 ---
 
 ## Exit Codes
 
-The tool adheres to standard automation exit codes for reliable scripting:
+The script uses deterministic automation exit codes:
 
 | Code | State | Description |
 |---|---|---|
-| `0` | `SUCCESS` | All examined files with credentials are valid, or clean scan. |
-| `1` | `UNSIGNED` | One or more files lack credentials (when evaluated under `--filter signed`). |
-| `2` | `INVALID` | One or more files contain corrupted, modified, or invalid credentials. |
-| `3` | `ERROR` | Target file or directory not found, or invalid argument syntax. |
+| `0` | `SUCCESS` | All examined files with credentials are valid, or multi-file informational scan completed without invalid assets. |
+| `1` | `UNSIGNED` / `UNVERIFIED` | Single-file scan returned `UNSIGNED` or `UNVERIFIED`, or non-`SIGNED` assets were present under `--filter signed`. |
+| `2` | `INVALID` | One or more files contain corrupted, modified, or invalid credentials, or the native engine reported a validation or I/O error. |
+| `3` | `ERROR` | Target file or directory not found, invalid argument syntax, or `--require-native` requested without a native engine. |
