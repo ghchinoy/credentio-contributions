@@ -29,8 +29,8 @@ let nativeXcframeworkURL = customXCFPath.map { URL(fileURLWithPath: ($0 as NSStr
     ?? packageDir.appendingPathComponent("CredentioC.xcframework")
 
 // Prebuilt binary distribution release metadata
-let releaseVersion = "0.3.0"
-let remoteChecksum = "a7693e90b231621d9e90fe1a477936c3954857649ebe7e27c9a9b236a51ad1cc"
+let releaseVersion = "0.3.1"
+let remoteChecksum = "ae083b464792cecb8f3a60bde961013edfd4e72cae3a6feb31563c698349a322"
 let remoteURL = "https://github.com/ghchinoy/credentio-contributions/releases/download/v\(releaseVersion)/CredentioC.xcframework.zip"
 
 if FileManager.default.fileExists(atPath: nativeXcframeworkURL.path) {
