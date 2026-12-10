@@ -311,11 +311,50 @@ class CredentialctlEngineTests(unittest.TestCase):
                 with self.assertRaises(inspect_c2pa.CredentialctlInitError):
                     inspect_c2pa.inspect_with_credentialctl(img, "/usr/local/bin/credentialctl")
 
-    def test_custom_trust_pems_rejected_when_credentialctl_forced(self) -> None:
+    def test_custom_trust_pems_supported_on_credentialctl_v031_plus(self) -> None:
+        sample_v1 = (ASSETS_DIR / "sample_crjson_v1.json").read_text(encoding="utf-8")
         with tempfile.TemporaryDirectory() as tmp:
             img = Path(tmp) / "sample.jpg"
             img.write_bytes(_make_jpeg([]))
-            with mock.patch.object(inspect_c2pa, "find_credentialctl", return_value="/usr/local/bin/credentialctl"):
+            ca_pem = Path(tmp) / "root_ca.pem"
+            ca_pem.write_text("-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n", encoding="utf-8")
+
+            inspect_c2pa._credentialctl_trust_support_cache.clear()
+            help_proc = subprocess.CompletedProcess(
+                args=[], returncode=0, stdout="Flags:\n  --claim-signer-trust string\n  --tsa-trust string\n", stderr=""
+            )
+            ok_proc = subprocess.CompletedProcess(args=[], returncode=0, stdout=sample_v1, stderr="")
+            with (
+                mock.patch.object(inspect_c2pa, "find_credentialctl", return_value="/usr/local/bin/credentialctl"),
+                mock.patch("subprocess.run", side_effect=[help_proc, ok_proc]) as run_mock,
+            ):
+                reports = inspect_c2pa.inspect_files(
+                    [img],
+                    claim_signer_trust_path=ca_pem,
+                    tsa_trust_path=ca_pem,
+                    skip_trust=False,
+                    engine="credentialctl",
+                )
+            self.assertEqual(len(reports), 1)
+            self.assertEqual(reports[0].badge, inspect_c2pa.BadgeState.SIGNED)
+            self.assertEqual(reports[0].engine_id, "credentialctl_cli")
+            validate_cmd = run_mock.call_args_list[1][0][0]
+            self.assertIn("--claim-signer-trust", validate_cmd)
+            self.assertIn("--tsa-trust", validate_cmd)
+            self.assertIn("--skip-trust-checks=false", validate_cmd)
+
+    def test_custom_trust_pems_rejected_when_legacy_credentialctl_forced(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            img = Path(tmp) / "sample.jpg"
+            img.write_bytes(_make_jpeg([]))
+            inspect_c2pa._credentialctl_trust_support_cache.clear()
+            legacy_help = subprocess.CompletedProcess(
+                args=[], returncode=0, stdout="Flags:\n  --skip-trust-checks\n", stderr=""
+            )
+            with (
+                mock.patch.object(inspect_c2pa, "find_credentialctl", return_value="/usr/local/bin/credentialctl"),
+                mock.patch("subprocess.run", return_value=legacy_help),
+            ):
                 with self.assertRaises(inspect_c2pa.NativeEngineUnavailableError):
                     inspect_c2pa.inspect_files(
                         [img],
@@ -323,6 +362,33 @@ class CredentialctlEngineTests(unittest.TestCase):
                         skip_trust=False,
                         engine="credentialctl",
                     )
+
+    def test_custom_trust_pems_fall_back_to_native_on_legacy_credentialctl_in_auto_mode(self) -> None:
+        sample_v1 = (ASSETS_DIR / "sample_crjson_v1.json").read_bytes()
+        with tempfile.TemporaryDirectory() as tmp:
+            img = Path(tmp) / "sample.jpg"
+            img.write_bytes(_make_jpeg([]))
+            inspect_c2pa._credentialctl_trust_support_cache.clear()
+            legacy_help = subprocess.CompletedProcess(
+                args=[], returncode=0, stdout="Flags:\n  --skip-trust-checks\n", stderr=""
+            )
+            fake_lib, _buf, _freed = CtypesNativeValidatorTests()._make_fake_lib(
+                inspect_c2pa.CR_STATUS_OK, sample_v1
+            )
+            with (
+                mock.patch.object(inspect_c2pa, "find_credentialctl", return_value="/usr/local/bin/credentialctl"),
+                mock.patch("subprocess.run", return_value=legacy_help),
+                mock.patch.object(inspect_c2pa, "_load_native_lib", return_value=(fake_lib, "/fake/lib.so", "0.3.1")),
+            ):
+                reports = inspect_c2pa.inspect_files(
+                    [img],
+                    claim_signer_pem="-----BEGIN CERTIFICATE-----\n...",
+                    skip_trust=False,
+                    engine="auto",
+                )
+            self.assertEqual(len(reports), 1)
+            self.assertEqual(reports[0].engine_id, "credentio_native_c")
+            self.assertEqual(reports[0].badge, inspect_c2pa.BadgeState.SIGNED)
 
 
 class CtypesNativeValidatorTests(unittest.TestCase):

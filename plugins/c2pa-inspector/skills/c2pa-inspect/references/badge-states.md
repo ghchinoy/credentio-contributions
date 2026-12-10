@@ -77,4 +77,4 @@ Google Credentio supports two independent trust anchor sets:
 
 When evaluating files in testing or development environments without local root certificates, `--skip-trust-checks` (the default when no trust PEMs are supplied) verifies signature mathematics and hash integrity without failing on unknown certificate authorities.
 
-> **Engine note:** `credentialctl` (`v0.3.0`) currently exposes `--skip-trust-checks` but not custom trust PEM flags. When `--claim-signer-trust` or `--tsa-trust` is passed to `inspect_c2pa.py` in `--engine auto` mode, it automatically routes directly to native `libcredentio_c` (via stdlib `ctypes`).
+> **Engine note:** `credentialctl v0.3.1+` supports `--claim-signer-trust` and `--tsa-trust` directly. When an older `credentialctl` (`v0.3.0` or earlier) is installed and custom trust PEM flags are passed to `inspect_c2pa.py` in `--engine auto` mode, the dispatcher routes automatically to native `libcredentio_c` (via stdlib `ctypes`).

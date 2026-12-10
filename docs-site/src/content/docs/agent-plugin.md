@@ -255,7 +255,7 @@ python3 plugins/c2pa-inspector/skills/c2pa-inspect/scripts/inspect_c2pa.py \
 ```
 
 1. **Tier 1, `credentialctl` CLI (`credentialctl_cli`):**
-   Runs automatically when `credentialctl` is on `PATH` (or set via `CREDENTIALCTL_PATH`) and no custom trust PEM anchors are supplied. Calls `credentialctl validate --raw` for complete cryptographic verification using `ghchinoy/credentio-contributions/go` and `libcredentio_c`.
+   Runs automatically when `credentialctl` is on `PATH` (or set via `CREDENTIALCTL_PATH`). Calls `credentialctl validate --raw` (passing `--claim-signer-trust` and `--tsa-trust` directly on `credentialctl v0.3.1+`, and routing to Tier 2 automatically if an older `credentialctl` binary is installed) for complete cryptographic verification using `ghchinoy/credentio-contributions/go` and `libcredentio_c`.
 2. **Tier 2, Native Credentio C-ABI via stdlib `ctypes` (`credentio_native_c`):**
    Loads `libcredentio_c.so` or `libcredentio_c.dylib` directly through Python's built-in `ctypes` with zero pip dependencies. Evaluates RSA, ECDSA, EdDSA, and post-quantum `ML-DSA-44/65/87` COSE signatures, X.509 certificate chains, RFC 3161 timestamps, custom PEM trust anchors, and `CreateCoreMediaTypeAssessor()` format detection (OOXML `.docx`/`.pptx`/`.xlsx`, PDF, TIFF/DNG, BMFF, RIFF/WAV, and ID3/FLAC) in 3 to 5 milliseconds per file.
 3. **Tier 3, Pure-Python Container Heuristic Scanner (`credentio_fallback`):**
