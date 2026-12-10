@@ -531,4 +531,62 @@ final class CredentioCrjsonMapperTests: XCTestCase {
         XCTAssertEqual(report.activeManifest?.signature?.algorithm, "ML-DSA-65")
         XCTAssertEqual(report.activeManifest?.signature?.issuer, "Google PQC Test CA")
     }
+
+    func testNativeEngineSurfacesIOAndCorruptErrorsInsteadOfUnsigned() async throws {
+        guard CredentioNativeEngine.isAvailable else { return }
+
+        let engine = CredentioNativeEngine(skipTrustChecks: true)
+
+        // 1. Valid unsigned PNG should still return UNSIGNED (.empty) without throwing.
+        let minimalPNGBytes: [UInt8] = [
+            0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+            0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+            0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+            0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53, 0xDE,
+            0x00, 0x00, 0x00, 0x0C, 0x49, 0x44, 0x41, 0x54,
+            0x78, 0x9C, 0x63, 0xF8, 0xCF, 0xC0, 0x00, 0x00,
+            0x03, 0x01, 0x01, 0x00, 0x18, 0xDD, 0x8D, 0xB0,
+            0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44,
+            0xAE, 0x42, 0x60, 0x82
+        ]
+        let unsignedURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("swift_unsigned_\(UUID().uuidString).png")
+        defer { try? FileManager.default.removeItem(at: unsignedURL) }
+        try Data(minimalPNGBytes).write(to: unsignedURL)
+
+        let unsignedReport = try await engine.read(url: unsignedURL)
+        XCTAssertFalse(unsignedReport.hasCredentials)
+        XCTAssertEqual(unsignedReport.badge, .unsigned)
+
+        // 2. Nonexistent JPEG must throw ProvenanceError.engineFailure (CR_STATUS_IO_ERROR), not .unsigned.
+        let missingURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("swift_missing_\(UUID().uuidString).jpg")
+        do {
+            _ = try await engine.read(url: missingURL)
+            XCTFail("Expected ProvenanceError.engineFailure for nonexistent file")
+        } catch let error as ProvenanceError {
+            if case .engineFailure(let msg) = error {
+                XCTAssertFalse(msg.isEmpty)
+            } else {
+                XCTFail("Expected .engineFailure, got \(error)")
+            }
+        }
+
+        // 3. Truncated 3-byte JPEG triggering DataLoss must throw .engineFailure, not .unsigned.
+        let truncatedURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("swift_truncated_\(UUID().uuidString).jpg")
+        defer { try? FileManager.default.removeItem(at: truncatedURL) }
+        try Data([0xFF, 0xD8, 0xFF]).write(to: truncatedURL)
+
+        do {
+            _ = try await engine.read(url: truncatedURL)
+            XCTFail("Expected ProvenanceError.engineFailure for truncated JPEG")
+        } catch let error as ProvenanceError {
+            if case .engineFailure(let msg) = error {
+                XCTAssertFalse(msg.isEmpty)
+            } else {
+                XCTFail("Expected .engineFailure, got \(error)")
+            }
+        }
+    }
 }

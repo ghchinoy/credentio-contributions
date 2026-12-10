@@ -134,7 +134,7 @@ class Validator:
 
         status = status_ptr[0]
 
-        if not json_ptr or status == 1:  # CR_STATUS_NO_CREDENTIALS
+        if status == 1:  # CR_STATUS_NO_CREDENTIALS
             if json_ptr:
                 self._lib.cr_string_free(json_ptr)
             return ProvenanceReport(
@@ -146,7 +146,7 @@ class Validator:
                 media_type=media_type
             )
 
-        if status != 0:
+        if status != 0 or not json_ptr:
             err_msg = ffi.string(self._lib.cr_last_error(self._ptr)).decode("utf-8", errors="replace")
             if json_ptr:
                 self._lib.cr_string_free(json_ptr)
@@ -189,7 +189,7 @@ class Validator:
 
         status = status_ptr[0]
 
-        if not json_ptr or status == 1:
+        if status == 1:  # CR_STATUS_NO_CREDENTIALS
             if json_ptr:
                 self._lib.cr_string_free(json_ptr)
             return ProvenanceReport(
@@ -201,7 +201,7 @@ class Validator:
                 media_type=media_type
             )
 
-        if status != 0:
+        if status != 0 or not json_ptr:
             err_msg = ffi.string(self._lib.cr_last_error(self._ptr)).decode("utf-8", errors="replace")
             if json_ptr:
                 self._lib.cr_string_free(json_ptr)

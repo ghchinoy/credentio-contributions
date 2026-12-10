@@ -97,7 +97,7 @@ export class CredentioValidator {
     const elapsedSeconds =
       ((typeof performance !== 'undefined' ? performance.now() : Date.now()) - startTime) / 1000;
 
-    if (result.status === CredentioStatusCode.NO_CREDENTIALS || !result.rawJson) {
+    if (result.status === CredentioStatusCode.NO_CREDENTIALS) {
       return createProvenanceReport({
         engineId: 'credentio-wasm',
         engineName: 'Credentio (WebAssembly)',
@@ -109,7 +109,7 @@ export class CredentioValidator {
       });
     }
 
-    if (result.status !== CredentioStatusCode.OK) {
+    if (result.status !== CredentioStatusCode.OK || !result.rawJson) {
       throw new CredentioError(
         `Validation failed (status ${result.status}): ${result.errorMessage || 'Unknown error'}`,
         result.status

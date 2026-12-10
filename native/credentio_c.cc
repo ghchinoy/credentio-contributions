@@ -116,7 +116,7 @@ absl::StatusOr<std::string> ValidateReaderAndGenerateCrJson(
     riegeli::Reader& reader,
     std::optional<absl::string_view> media_type_opt) {
   if (!media_type_opt.has_value()) {
-    return absl::InvalidArgumentError("Media type could not be determined");
+    return absl::UnimplementedError("Media type could not be determined");
   }
 
   std::optional<absl::string_view> validator_media_type = media_type_opt;
@@ -315,6 +315,22 @@ absl::Status SignReaderToWriter(
   return write_status;
 }
 
+int MapValidationStatusToCode(const absl::Status& status) {
+  if (status.ok()) return CR_STATUS_OK;
+  switch (status.code()) {
+    case absl::StatusCode::kNotFound:
+      return CR_STATUS_NO_CREDENTIALS;
+    case absl::StatusCode::kUnimplemented:
+      return CR_STATUS_UNSUPPORTED_FORMAT;
+    case absl::StatusCode::kInvalidArgument:
+      return CR_STATUS_INVALID_ARGUMENT;
+    case absl::StatusCode::kPermissionDenied:
+      return CR_STATUS_IO_ERROR;
+    default:
+      return CR_STATUS_INTERNAL_ERROR;
+  }
+}
+
 int MapStatusToCode(const absl::Status& status) {
   if (status.ok()) return CR_STATUS_OK;
   switch (status.code()) {
@@ -426,12 +442,7 @@ char* cr_validate_file(
   auto json_result = ValidateReaderAndGenerateCrJson(validator, reader, media_type_opt);
   if (!json_result.ok()) {
     validator->last_error = std::string(json_result.status().message());
-    const auto code = json_result.status().code();
-    if (code == absl::StatusCode::kNotFound || code == absl::StatusCode::kInvalidArgument) {
-      if (out_status) *out_status = CR_STATUS_NO_CREDENTIALS;
-    } else {
-      if (out_status) *out_status = CR_STATUS_INTERNAL_ERROR;
-    }
+    if (out_status) *out_status = MapValidationStatusToCode(json_result.status());
     return nullptr;
   }
 
@@ -474,12 +485,7 @@ char* cr_validate_bytes(
   auto json_result = ValidateReaderAndGenerateCrJson(validator, reader, media_type_opt);
   if (!json_result.ok()) {
     validator->last_error = std::string(json_result.status().message());
-    const auto code = json_result.status().code();
-    if (code == absl::StatusCode::kNotFound || code == absl::StatusCode::kInvalidArgument) {
-      if (out_status) *out_status = CR_STATUS_NO_CREDENTIALS;
-    } else {
-      if (out_status) *out_status = CR_STATUS_INTERNAL_ERROR;
-    }
+    if (out_status) *out_status = MapValidationStatusToCode(json_result.status());
     return nullptr;
   }
 

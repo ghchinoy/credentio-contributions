@@ -736,4 +736,63 @@ func TestSignAndValidateWAVBytes_AutoSniffRoundTrip(t *testing.T) {
 	}
 }
 
+func TestValidate_UnsignedAndErrorStatuses(t *testing.T) {
+	validator, err := NewValidator(WithSkipTrustChecks(true))
+	if err != nil {
+		t.Fatalf("NewValidator failed: %v", err)
+	}
+	defer validator.Close()
+
+	// 1. Valid unsigned PNG and JPEG bytes must still return UNSIGNED (HasCredentials == false, err == nil).
+	unsignedPNG := createSamplePNGBytes(t)
+	report, err := validator.ValidateBytes(unsignedPNG, "image/png")
+	if err != nil {
+		t.Fatalf("expected nil error for valid unsigned PNG, got: %v", err)
+	}
+	if report.HasCredentials || report.Badge() != BadgeUnsigned {
+		t.Errorf("expected UNSIGNED for valid unsigned PNG, got hasCredentials=%v badge=%s", report.HasCredentials, report.Badge())
+	}
+
+	unsignedJPEG := createSampleJPEGBytes(t)
+	report, err = validator.ValidateBytes(unsignedJPEG, "image/jpeg")
+	if err != nil {
+		t.Fatalf("expected nil error for valid unsigned JPEG, got: %v", err)
+	}
+	if report.HasCredentials || report.Badge() != BadgeUnsigned {
+		t.Errorf("expected UNSIGNED for valid unsigned JPEG, got hasCredentials=%v badge=%s", report.HasCredentials, report.Badge())
+	}
+
+	// 2. Nonexistent file must surface CR_STATUS_IO_ERROR (3), never silently return UNSIGNED.
+	missingPath := filepath.Join(t.TempDir(), "does-not-exist.jpg")
+	_, err = validator.ValidateFile(missingPath, "")
+	if err == nil {
+		t.Fatalf("expected IO error for nonexistent file %q, got nil", missingPath)
+	}
+	if !strings.Contains(err.Error(), "status 3") {
+		t.Errorf("expected CR_STATUS_IO_ERROR (status 3) in error, got: %v", err)
+	}
+
+	// 3. Explicit unsupported media type must return an error, never UNSIGNED.
+	_, err = validator.ValidateBytes(unsignedPNG, "text/plain")
+	if err == nil {
+		t.Fatalf("expected error for unsupported media type text/plain, got nil")
+	}
+
+	plainPath := filepath.Join(t.TempDir(), "notes.txt")
+	if writeErr := os.WriteFile(plainPath, []byte("plain text"), 0644); writeErr != nil {
+		t.Fatalf("failed to write text fixture: %v", writeErr)
+	}
+	_, err = validator.ValidateFile(plainPath, "text/plain")
+	if err == nil {
+		t.Fatalf("expected error for ValidateFile with text/plain, got nil")
+	}
+
+	// 4. Truncated/corrupt JPEG triggering DataLoss must return an error, never UNSIGNED.
+	_, err = validator.ValidateBytes([]byte{0xff, 0xd8, 0xff}, "image/jpeg")
+	if err == nil {
+		t.Fatalf("expected error for truncated JPEG bytes, got nil")
+	}
+}
+
+
 

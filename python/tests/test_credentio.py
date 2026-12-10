@@ -106,10 +106,79 @@ def test_parse_crjson_model():
 def test_native_validator_integration():
     from credentio import Validator
     with Validator(skip_trust_checks=True) as val:
-        # Validate dummy bytes should return has_credentials=False without crashing
-        report = val.validate_bytes(b"non-c2pa-dummy-file-content", media_type="image/jpeg")
+        # Valid unsigned PNG bytes should return has_credentials=False without crashing
+        report = val.validate_bytes(MINIMAL_PNG_BYTES, media_type="image/png")
         assert report.has_credentials is False
         assert report.badge == BadgeState.UNSIGNED
+
+
+@pytest.mark.parametrize("status_code", [2, 3, 4, 5])
+def test_validator_surfaces_non_ok_native_errors_mocked(tmp_path, monkeypatch, status_code):
+    """Non-OK cr_validate_* statuses with NULL JSON pointer must raise CredentioError."""
+    from credentio._ffi import ffi
+    from credentio.validator import CredentioError, Validator
+
+    class FakeLib:
+        def cr_validator_create(self, _c, _t, _skip):
+            return ffi.cast("cr_validator*", 0x1234)
+
+        def cr_validator_free(self, _ptr):
+            return None
+
+        def cr_validate_file(self, _ptr, _path, _mt, status_ptr):
+            status_ptr[0] = status_code
+            return ffi.NULL
+
+        def cr_validate_bytes(self, _ptr, _data, _n, _mt, status_ptr):
+            status_ptr[0] = status_code
+            return ffi.NULL
+
+        def cr_last_error(self, _ptr):
+            return ffi.new("char[]", f"synthetic native failure {status_code}".encode("utf-8"))
+
+        def cr_last_internal_seconds(self, _ptr):
+            return 0.001
+
+        def cr_string_free(self, _ptr):
+            return None
+
+    monkeypatch.setattr("credentio.validator.get_lib", lambda: FakeLib())
+
+    sample_file = tmp_path / "sample.png"
+    sample_file.write_bytes(MINIMAL_PNG_BYTES)
+
+    with Validator(skip_trust_checks=True) as val:
+        with pytest.raises(CredentioError, match=f"code {status_code}"):
+            val.validate_bytes(MINIMAL_PNG_BYTES, media_type="image/png")
+        with pytest.raises(CredentioError, match=f"code {status_code}"):
+            val.validate_file(sample_file, media_type="image/png")
+
+
+@pytest.mark.skipif(_find_library_path() is None, reason="Native libcredentio_c shared library not built yet")
+def test_native_validator_error_cases(tmp_path):
+    import os
+    from credentio import Validator
+    from credentio.validator import CredentioError
+
+    with Validator(skip_trust_checks=True) as val:
+        # 1. Explicit unsupported media type must raise CredentioError, not UNSIGNED.
+        with pytest.raises(CredentioError):
+            val.validate_bytes(MINIMAL_PNG_BYTES, media_type="text/plain")
+
+        # 2. Truncated JPEG triggering DataLoss must raise CredentioError, not UNSIGNED.
+        with pytest.raises(CredentioError):
+            val.validate_bytes(b"\xff\xd8\xff", media_type="image/jpeg")
+
+        # 3. Unreadable file (when not running as root) must raise CredentioError (CR_STATUS_IO_ERROR).
+        if hasattr(os, "geteuid") and os.geteuid() != 0:
+            unreadable = tmp_path / "unreadable.png"
+            unreadable.write_bytes(MINIMAL_PNG_BYTES)
+            unreadable.chmod(0o000)
+            try:
+                with pytest.raises(CredentioError, match="code 3"):
+                    val.validate_file(unreadable, media_type="image/png")
+            finally:
+                unreadable.chmod(0o644)
 
 
 def test_assertion_summaries():

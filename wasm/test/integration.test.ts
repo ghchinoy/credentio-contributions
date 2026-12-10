@@ -17,6 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { loadCredentioWasm } from '../src/bridge/loader.js';
+import { CredentioError } from '../src/errors.js';
 import { CredentioSigner } from '../src/signer.js';
 import { CredentioValidator } from '../src/validator.js';
 
@@ -42,7 +43,10 @@ describe.runIf(hasWasmBinary)('Credentio WebAssembly Native Integration Suite', 
     const validator = await CredentioValidator.create();
     expect(validator.isOpen).toBe(true);
 
-    const jpegBytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
+    // Valid minimal unsigned JPEG: SOI + 6-byte APP0 ("JFIF") + EOI
+    const jpegBytes = new Uint8Array([
+      0xff, 0xd8, 0xff, 0xe0, 0x00, 0x06, 0x4a, 0x46, 0x49, 0x46, 0xff, 0xd9
+    ]);
     const report = await validator.validateBytes(jpegBytes);
 
     expect(report.engineId).toBe('credentio-wasm');
@@ -55,6 +59,19 @@ describe.runIf(hasWasmBinary)('Credentio WebAssembly Native Integration Suite', 
 
     validator.close();
     expect(validator.isOpen).toBe(false);
+  });
+
+  it('throws CredentioError on unsupported media type and truncated JPEG instead of returning unsigned', async () => {
+    const validator = await CredentioValidator.create();
+    try {
+      const pngHeader = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      await expect(validator.validateBytes(pngHeader, 'text/plain')).rejects.toThrow(CredentioError);
+
+      const truncatedJpeg = new Uint8Array([0xff, 0xd8, 0xff]);
+      await expect(validator.validateBytes(truncatedJpeg, 'image/jpeg')).rejects.toThrow(CredentioError);
+    } finally {
+      validator.close();
+    }
   });
 
   it('validates standard Blob inputs with real WebAssembly engine', async () => {

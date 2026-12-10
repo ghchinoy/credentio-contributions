@@ -178,21 +178,29 @@ describe('CredentioValidator High-Level API', () => {
     validator.close();
   });
 
-  it('throws CredentioError on native error status', async () => {
-    const mockModule = createMockEmscriptenModule({
-      statusToReturn: CredentioStatusCode.INTERNAL_ERROR,
-      errorMessage: 'C2PA manifest corrupted at box offset 0x40'
-    });
-    const validator = await CredentioValidator.create({
-      moduleFactory: async () => mockModule
-    });
+  it('throws CredentioError on native error status even when C returns NULL JSON', async () => {
+    for (const statusCode of [
+      CredentioStatusCode.INVALID_ARGUMENT,
+      CredentioStatusCode.IO_ERROR,
+      CredentioStatusCode.INTERNAL_ERROR,
+      CredentioStatusCode.UNSUPPORTED_FORMAT
+    ]) {
+      const mockModule = createMockEmscriptenModule({
+        statusToReturn: statusCode,
+        jsonToReturn: null,
+        errorMessage: `Native failure for code ${statusCode}`
+      });
+      const validator = await CredentioValidator.create({
+        moduleFactory: async () => mockModule
+      });
 
-    const sampleBytes = new Uint8Array([0x01, 0x02, 0x03, 0x04]);
-    await expect(validator.validateBytes(sampleBytes)).rejects.toThrow(
-      'Validation failed (status 4): C2PA manifest corrupted at box offset 0x40'
-    );
+      const sampleBytes = new Uint8Array([0x01, 0x02, 0x03, 0x04]);
+      await expect(validator.validateBytes(sampleBytes)).rejects.toThrow(
+        `Validation failed (status ${statusCode}): Native failure for code ${statusCode}`
+      );
 
-    validator.close();
+      validator.close();
+    }
   });
 
   it('throws CredentioError when calling closed validator', async () => {

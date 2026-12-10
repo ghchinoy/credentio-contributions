@@ -108,7 +108,7 @@ public actor CredentioNativeEngine: ProvenanceEngine {
         let elapsed = start.duration(to: clock.now)
         let internalDuration = Duration.seconds(internalSeconds)
 
-        if status == CR_STATUS_NO_CREDENTIALS || jsonPtr == nil {
+        if status == CR_STATUS_NO_CREDENTIALS {
             if let jsonPtr { cr_string_free(jsonPtr) }
             return .empty(
                 engineID: id,
@@ -119,9 +119,16 @@ public actor CredentioNativeEngine: ProvenanceEngine {
             )
         }
 
-        guard let jsonPtr else {
+        if status != CR_STATUS_OK {
+            if let jsonPtr { cr_string_free(jsonPtr) }
             throw ProvenanceError.engineFailure(
                 lastErrorStr.isEmpty ? "Native validation failed with code \(status)" : lastErrorStr
+            )
+        }
+
+        guard let jsonPtr else {
+            throw ProvenanceError.engineFailure(
+                lastErrorStr.isEmpty ? "Native validation returned empty payload (status \(status))" : lastErrorStr
             )
         }
 

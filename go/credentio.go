@@ -203,7 +203,7 @@ func (v *Validator) ValidateFile(filePath string, mediaType string) (*Provenance
 	coreSeconds := float64(C.cr_last_internal_seconds(v.ptr))
 
 	status := int(outStatus)
-	if jsonPtr == nil || status == C.CR_STATUS_NO_CREDENTIALS {
+	if status == C.CR_STATUS_NO_CREDENTIALS {
 		if jsonPtr != nil {
 			C.cr_string_free(jsonPtr)
 		}
@@ -217,7 +217,7 @@ func (v *Validator) ValidateFile(filePath string, mediaType string) (*Provenance
 		}, nil
 	}
 
-	if status != C.CR_STATUS_OK {
+	if status != C.CR_STATUS_OK || jsonPtr == nil {
 		errMsg := C.GoString(C.cr_last_error(v.ptr))
 		if jsonPtr != nil {
 			C.cr_string_free(jsonPtr)
@@ -267,7 +267,7 @@ func (v *Validator) ValidateBytes(data []byte, mediaType string) (*ProvenanceRep
 	coreSeconds := float64(C.cr_last_internal_seconds(v.ptr))
 
 	status := int(outStatus)
-	if jsonPtr == nil || status == C.CR_STATUS_NO_CREDENTIALS {
+	if status == C.CR_STATUS_NO_CREDENTIALS {
 		if jsonPtr != nil {
 			C.cr_string_free(jsonPtr)
 		}
@@ -281,7 +281,7 @@ func (v *Validator) ValidateBytes(data []byte, mediaType string) (*ProvenanceRep
 		}, nil
 	}
 
-	if status != C.CR_STATUS_OK {
+	if status != C.CR_STATUS_OK || jsonPtr == nil {
 		errMsg := C.GoString(C.cr_last_error(v.ptr))
 		if jsonPtr != nil {
 			C.cr_string_free(jsonPtr)
